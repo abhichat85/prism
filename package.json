@@ -21,8 +21,8 @@
     "check": "biome check ."
   },
   "devDependencies": {
-    "@biomejs/biome": "1.9.4",
-    "turbo": "2.3.0",
-    "typescript": "5.5.4"
+    "@biomejs/biome": "2.4.14",
+    "turbo": "2.9.8",
+    "typescript": "6.0.3"
   }
 }
