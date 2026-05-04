@@ -1,14 +1,39 @@
 # PRISM
 
 Multi-tenant AI-native content operating system. Powers blog and content
-operations across Einstein Labs, Praxiom AI, Polaris, and a personal blog
-from a single Payload v3 CMS with a multi-agent AI pipeline.
+operations across **Einstein Labs**, **Praxiom AI**, **Polaris**, and a personal
+blog from a single Payload v3 CMS with a multi-agent AI pipeline.
 
 ## Status
 
-🚧 **Phase 1 — Foundation** (in progress)
+✅ **Phase 1 — Foundation** (complete)
+- Payload v3 + Next.js 15 admin app at `apps/cms`
+- 4 collections live: Tenants · Authors · Tags · Media
+- Multi-tenant access control with per-collection scoping
+- API-key gated REST + GraphQL endpoints
+- 3 SDK packages: `@prism/types`, `@prism/core`, `@prism/test`
 
-See [docs/](./docs) for architecture and roadmap.
+🚧 **Phase 2 — Content collections** (Posts, Newsletters, Case Studies, Docs, Snippets, Pages) — next
+
+📅 **Phase 3 — AI Engine** (10-agent multi-layer pipeline) — see spec
+
+## Repository layout
+
+```
+prism/
+├── apps/
+│   └── cms/                    # Payload v3 + Next.js 15 admin
+├── packages/
+│   ├── collections/            # Shared collection definitions (Tenants, Authors, Tags, Media)
+│   ├── core/                   # @prism/core — typed REST client (publishable)
+│   ├── test/                   # @prism/test — mock client for downstream tests (publishable)
+│   ├── types/                  # @prism/types — auto-generated types from Payload (publishable)
+│   └── tsconfig/               # Shared TS configs
+├── infra/
+│   └── docker/                 # Local Postgres + pgvector (docker-compose)
+└── scripts/
+    └── setup-r2.sh             # One-shot R2 bucket + token automation
+```
 
 ## Quick Start
 
@@ -18,44 +43,126 @@ See [docs/](./docs) for architecture and roadmap.
 - pnpm 9+
 - Docker Desktop (for local Postgres)
 
-### Local Development
+### Local development
 
 ```bash
-# 1. Start Postgres (pgvector/pg16 — port 5433, avoids conflicts)
+# 1. Start Postgres (pgvector/pg16 — port 5433)
 docker compose -f infra/docker/docker-compose.yml up -d
 
-# 2. Copy env template and fill in values
+# 2. Bootstrap env
 cp .env.example .env.local
-# Edit .env.local — generate PAYLOAD_SECRET with: openssl rand -base64 32
+# generate a secret:  openssl rand -base64 32  → paste into PAYLOAD_SECRET
 
-# 3. Install dependencies
+# 3. Install
 pnpm install
 
-# 4. Run dev server
-pnpm dev
+# 4. Boot the CMS
+cd apps/cms && pnpm dev
+# Open http://localhost:3000/admin
 ```
 
-### Database
+First boot prompts for an admin user. After signup, promote to admin:
+
+```bash
+docker exec docker-postgres-1 psql -U prism -d prism \
+  -c "update authors set role = 'admin' where email = '<your-email>';"
+```
+
+## Database
 
 | Environment | Provider | Connection |
 |-------------|----------|------------|
 | Local dev   | Docker Compose (pgvector/pg16) | `postgresql://prism:prism@localhost:5433/prism` |
-| Production  | [Neon free tier](https://neon.tech) | See `.env.example` |
+| Production  | [Neon free tier](https://neon.tech) | `postgresql://...?sslmode=require` |
 
-> **pgvector, uuid-ossp, and pg_trgm** are auto-enabled via `infra/docker/init.sql` on first container start.
+Extensions auto-enabled on first container start: `vector`, `uuid-ossp`, `pg_trgm`.
 
-### Docker Compose commands
+## Workspace tasks
 
 ```bash
-# Start
-docker compose -f infra/docker/docker-compose.yml up -d
-
-# Stop (keep data)
-docker compose -f infra/docker/docker-compose.yml stop
-
-# Destroy (wipes data volume)
-docker compose -f infra/docker/docker-compose.yml down -v
+pnpm typecheck          # all packages — should always be green
+pnpm test               # all unit tests (GraphQL integration auto-skips without dev server)
+pnpm build              # build everything (sdk packages + cms next build)
+pnpm lint               # biome check
 ```
+
+Per-package: `pnpm --filter @prism/<name> <task>`.
+
+## Packages
+
+| Package | Description | Status |
+|---------|-------------|--------|
+| `@prism/cms`         | Admin app (Payload v3 + Next.js 15) | Internal |
+| `@prism/collections` | Tenants, Authors, Tags, Media collection configs | Internal |
+| `@prism/core`        | Framework-agnostic typed REST client | Publishable |
+| `@prism/types`       | Auto-generated TS types from Payload schema | Publishable |
+| `@prism/test`        | Mock client for downstream consumers | Publishable |
+| `@prism/tsconfig`    | Shared TypeScript configs | Internal |
+
+### Consuming PRISM from a frontend
+
+```ts
+import { createPrismClient } from '@prism/core';
+
+const prism = createPrismClient({
+  baseUrl: process.env.PRISM_BASE_URL!,    // e.g. https://cms.prism.dev
+  apiKey: process.env.PRISM_API_KEY!,      // prk_* from Tenant config
+  retry: { maxAttempts: 3, baseDelayMs: 200 },
+});
+
+// REST
+const { docs: tags } = await prism.tags.list({ limit: 20 });
+const { docs: media } = await prism.media.list({ where: { tenant: { equals: 'einstein-labs' } } });
+
+// Errors
+import { PrismAuthError, PrismApiError } from '@prism/core';
+try {
+  await prism.tenants.list();
+} catch (err) {
+  if (err instanceof PrismAuthError) { /* invalid api key */ }
+  if (err instanceof PrismApiError && err.status >= 500) { /* server side */ }
+}
+```
+
+In tests, swap to the mock client (zero network):
+
+```ts
+import { createMockPrismClient } from '@prism/test';
+import { mockPost } from '@prism/test/fixtures';
+
+const prism = createMockPrismClient({ posts: [mockPost] });
+```
+
+## Type regeneration workflow
+
+When you change a collection field, types must be re-synced for SDK consumers:
+
+```bash
+# 1. Sync the cms TypeScript types from the live config
+cd apps/cms && pnpm generate:types
+
+# 2. Sync into @prism/types
+cd ../../packages/types && pnpm sync && pnpm build
+```
+
+## Deployment
+
+The CMS deploys to Vercel from `apps/cms`. Production database: Neon free tier.
+
+**Vercel project setup** (one-time, requires dashboard access):
+1. Vercel Dashboard → `prism` project → Settings → General → **Root Directory** → `apps/cms`
+2. Tick **"Include source files outside of the Root Directory in the Build Step"** (required for monorepo)
+3. Set production DATABASE_URI to your Neon connection string in Settings → Environment Variables
+
+Once configured, CI/CD is automatic via the GitHub integration on `main`.
+
+## Architecture decisions
+
+- **Postgres + pgvector** in dev (Docker) and prod (Neon free tier) — keeps embeddings storage homogeneous when Phase 3 lands.
+- **Multi-tenant via plugin, not separate dbs** — schema-level scoping via `tenant` field; admins span tenants, others see only their assigned set.
+- **R2 for media, not Postgres bytea** — cheaper, CDN-served, S3-compatible API works with the standard `@payloadcms/storage-s3` plugin.
+- **Two API key types** (`prk_*` read, `prag_*` agent/write) — separate blast radius for marketing-site integrations vs. agent automations.
+- **Framework-agnostic SDK** — Vite, Next.js, Convex sites all consume `@prism/core` the same way.
 
 ## License
 
