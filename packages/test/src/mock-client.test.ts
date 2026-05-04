@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { mockPost, mockTenant } from './fixtures';
+import {
+  mockCaseStudy,
+  mockDoc,
+  mockNewsletter,
+  mockPage,
+  mockPost,
+  mockSnippet,
+  mockTenant,
+} from './fixtures';
 import { createMockPrismClient } from './mock-client';
 
 describe('createMockPrismClient', () => {
@@ -34,5 +42,43 @@ describe('createMockPrismClient', () => {
     await client.posts.bySlug(mockPost.slug);
     expect(client.__callCount('posts.list')).toBe(2);
     expect(client.__callCount('posts.bySlug')).toBe(1);
+  });
+
+  // Phase 2 collections
+  it('returns seeded newsletters', async () => {
+    const client = createMockPrismClient({ newsletters: [mockNewsletter] });
+    const result = await client.newsletters.list();
+    expect(result.docs).toHaveLength(1);
+    const found = await client.newsletters.bySlug(mockNewsletter.slug);
+    expect(found?.slug).toBe(mockNewsletter.slug);
+  });
+
+  it('returns seeded case studies', async () => {
+    const client = createMockPrismClient({ caseStudies: [mockCaseStudy] });
+    const result = await client.caseStudies.list();
+    expect(result.docs).toHaveLength(1);
+  });
+
+  it('returns seeded docs', async () => {
+    const client = createMockPrismClient({ docs: [mockDoc] });
+    const found = await client.docs.bySlug(mockDoc.slug);
+    expect(found?.slug).toBe(mockDoc.slug);
+  });
+
+  it('returns seeded snippets', async () => {
+    const client = createMockPrismClient({ snippets: [mockSnippet] });
+    const result = await client.snippets.list();
+    expect(result.docs).toHaveLength(1);
+  });
+
+  it('returns seeded pages', async () => {
+    const client = createMockPrismClient({ pages: [mockPage] });
+    const found = await client.pages.bySlug(mockPage.slug);
+    expect(found?.slug).toBe(mockPage.slug);
+  });
+
+  it('throws on byId miss for new collections', async () => {
+    const client = createMockPrismClient({ newsletters: [] });
+    await expect(client.newsletters.byId('missing')).rejects.toThrow('Mock: newsletters id missing not found');
   });
 });
