@@ -18,6 +18,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@payloadcms/richtext-lexical": "3.84.1",
     "payload": "3.84.1"
   },
   "devDependencies": {
