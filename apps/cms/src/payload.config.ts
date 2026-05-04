@@ -5,8 +5,11 @@ import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant';
 import { lexicalEditor } from '@payloadcms/richtext-lexical';
 import { s3Storage } from '@payloadcms/storage-s3';
 import {
+  AgentJobs,
   Authors,
   CaseStudies,
+  ContentBriefs,
+  ContentPerformance,
   DocsCollection,
   Media,
   Newsletters,
@@ -60,6 +63,9 @@ export default buildConfig({
     DocsCollection,
     Snippets,
     Pages,
+    ContentBriefs,
+    AgentJobs,
+    ContentPerformance,
   ],
   editor: lexicalEditor(),
   secret: PAYLOAD_SECRET,
@@ -113,6 +119,9 @@ export default buildConfig({
         docs: {},
         snippets: {},
         pages: {},
+        'content-briefs': {},
+        'agent-jobs': {},
+        'content-performance': {},
       },
       tenantField: {
         access: {
