@@ -1,10 +1,5 @@
-import type { Access, CollectionConfig } from 'payload';
-
-const isAuthorOrAbove: Access = ({ req: { user } }) => {
-  if (!user) return false;
-  const role = (user as { role?: string }).role;
-  return role === 'admin' || role === 'editor' || role === 'author';
-};
+import type { CollectionConfig } from 'payload';
+import { tenantScopedRead, tenantScopedWrite } from './access/tenant-scoped';
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -14,10 +9,10 @@ export const Media: CollectionConfig = {
     description: 'Media assets. Stored in Cloudflare R2.',
   },
   access: {
-    read: () => true,
-    create: isAuthorOrAbove,
-    update: isAuthorOrAbove,
-    delete: isAuthorOrAbove,
+    read: tenantScopedRead,
+    create: tenantScopedWrite,
+    update: tenantScopedWrite,
+    delete: tenantScopedWrite,
   },
   upload: {
     mimeTypes: ['image/*', 'application/pdf'],

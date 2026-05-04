@@ -1,10 +1,5 @@
-import type { Access, CollectionConfig } from 'payload';
-
-const isEditorOrAbove: Access = ({ req: { user } }) => {
-  if (!user) return false;
-  const role = (user as { role?: string }).role;
-  return role === 'admin' || role === 'editor';
-};
+import type { CollectionConfig } from 'payload';
+import { tenantScopedRead, tenantScopedWrite } from './access/tenant-scoped';
 
 export const Tags: CollectionConfig = {
   slug: 'tags',
@@ -14,10 +9,10 @@ export const Tags: CollectionConfig = {
     description: 'Taxonomy. Tags can be tenant-scoped or global (tenant left empty).',
   },
   access: {
-    read: () => true,
-    create: isEditorOrAbove,
-    update: isEditorOrAbove,
-    delete: isEditorOrAbove,
+    read: tenantScopedRead,
+    create: tenantScopedWrite,
+    update: tenantScopedWrite,
+    delete: tenantScopedWrite,
   },
   fields: [
     { name: 'label', type: 'text', required: true },
