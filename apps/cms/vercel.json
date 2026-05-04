@@ -1,8 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "cd ../.. && pnpm turbo build --filter=cms",
-  "ignoreCommand": "cd ../.. && npx turbo-ignore cms",
-  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "cd ../.. && pnpm turbo build --filter=@prism/cms",
+  "ignoreCommand": "cd ../.. && npx turbo-ignore @prism/cms",
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
   "outputDirectory": ".next",
   "framework": "nextjs",
   "regions": ["iad1"],
