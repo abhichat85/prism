@@ -1,6 +1,6 @@
-import type { MigrateUpArgs, MigrateDownArgs } from '@payloadcms/db-postgres';
+import type { MigrateDownArgs, MigrateUpArgs } from '@payloadcms/db-postgres';
 
-export async function up({ payload, req }: MigrateUpArgs): Promise<void> {
+export async function up({ payload }: MigrateUpArgs): Promise<void> {
   const sql = `
     CREATE EXTENSION IF NOT EXISTS vector;
 
