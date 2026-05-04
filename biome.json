@@ -13,6 +13,8 @@
       "**/.turbo",
       "**/coverage",
       "**/*.generated.ts",
+      "**/payload-types.ts",
+      "**/importMap.js",
       "pnpm-lock.yaml"
     ]
   },

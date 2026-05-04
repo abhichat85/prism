@@ -1,0 +1,36 @@
+{
+  "name": "@prism/cms",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
+    "build": "cross-env NODE_ENV=production NODE_OPTIONS=--no-deprecation next build",
+    "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check src",
+    "test": "vitest run",
+    "generate:types": "payload generate:types",
+    "generate:importmap": "payload generate:importmap",
+    "payload": "cross-env NODE_OPTIONS=--no-deprecation payload"
+  },
+  "dependencies": {
+    "@payloadcms/db-postgres": "3.84.1",
+    "@payloadcms/next": "3.84.1",
+    "@payloadcms/richtext-lexical": "3.84.1",
+    "next": "15.4.11",
+    "payload": "3.84.1",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "sharp": "0.34.2"
+  },
+  "devDependencies": {
+    "@prism/tsconfig": "workspace:*",
+    "@types/node": "20.16.10",
+    "@types/react": "19.1.0",
+    "@types/react-dom": "19.1.0",
+    "@vitejs/plugin-react": "4.3.4",
+    "cross-env": "7.0.3",
+    "vitest": "2.1.4"
+  }
+}
