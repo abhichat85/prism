@@ -10,7 +10,13 @@
     "./tenants": "./src/tenants.ts",
     "./authors": "./src/authors.ts",
     "./tags": "./src/tags.ts",
-    "./media": "./src/media.ts"
+    "./media": "./src/media.ts",
+    "./posts": "./src/posts.ts",
+    "./newsletters": "./src/newsletters.ts",
+    "./case-studies": "./src/case-studies.ts",
+    "./docs": "./src/docs-collection.ts",
+    "./snippets": "./src/snippets.ts",
+    "./pages": "./src/pages.ts"
   },
   "scripts": {
     "lint": "biome check src",
