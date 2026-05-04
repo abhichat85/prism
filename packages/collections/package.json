@@ -1,0 +1,27 @@
+{
+  "name": "@prism/collections",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tenants": "./src/tenants.ts",
+    "./authors": "./src/authors.ts",
+    "./tags": "./src/tags.ts",
+    "./media": "./src/media.ts"
+  },
+  "scripts": {
+    "lint": "biome check src",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "payload": "3.84.1"
+  },
+  "devDependencies": {
+    "@prism/tsconfig": "workspace:*",
+    "vitest": "2.1.4"
+  }
+}

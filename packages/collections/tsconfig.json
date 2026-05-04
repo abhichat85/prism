@@ -1,0 +1,8 @@
+{
+  "extends": "@prism/tsconfig/library.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "noEmit": true
+  },
+  "include": ["src/**/*"]
+}
