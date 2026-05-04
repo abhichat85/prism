@@ -1,6 +1,6 @@
-# PRISM Architecture (Phase 1)
+# PRISM Architecture (Phases 1–2)
 
-A snapshot of the system as of Phase 1. Phases 2 and 3 will extend this; the
+A snapshot of the system as of Phase 2. Phase 3 will extend this; the
 core pattern (Payload CMS as multi-tenant content store, framework-agnostic
 SDK as the interface) will not change.
 
@@ -20,7 +20,8 @@ SDK as the interface) will not change.
 │  │ ──────────────────────────────────────────────────────────  │ │
 │  │ Middleware: API key gate (prk_* read, prag_* write)         │ │
 │  │ Multi-tenant plugin: scopes Tags + Media by tenant field    │ │
-│  │ Collections: Tenants · Authors · Tags · Media               │ │
+│  │ Collections: Tenants · Authors · Tags · Media · Posts ·          │ │
+│  │              Newsletters · CaseStudies · Docs · Snippets · Pages │ │
 │  │ Storage: Cloudflare R2 (media) · pgvector (embeddings)      │ │
 │  └─────────────────────────────────────────────────────────────┘ │
 └────────────────────┬─────────────────────────┬───────────────────┘
@@ -72,6 +73,79 @@ R2-backed assets. Image uploads are auto-converted to WebP at quality 85.
 - `aiGenerated` checkbox + conditional `prompt` and `model` fields for AI-generated images
 - Storage: `prefix: 'media'` in the R2 bucket
 - Access: public read (tenant-filtered); author-or-above write within scope.
+
+## Data model (Phase 2 collections)
+
+### Posts
+
+Blog articles. Tenant-scoped, versioned, full publishing pipeline.
+
+- `title`, `slug` (unique, indexed), `body` (Lexical rich text), `excerpt` (auto-generated from body)
+- `author` (→ Authors), `tags` (→ Tags, hasMany), `featuredImage` (→ Media)
+- `readingTime` (auto-calculated, 238 WPM), SEO fields group
+- Publishing: `_status` (draft/published) + `reviewStatus` (draft/in_review/approved)
+
+### Newsletters
+
+Email newsletter content. Tenant-scoped, versioned.
+
+- `subject` (used as admin title), `slug`, `preheader` (max 150), `body` (rich text)
+- `author` (→ Authors), `tags` (→ Tags)
+- `sentAt`, `recipientCount` — read-only, populated by email provider in Phase 4
+
+### Case Studies
+
+Client success stories. Tenant-scoped, versioned, full publishing pipeline.
+
+- `title`, `slug`, `body`, `client`, `industry`, `outcome`
+- `metrics` (array: label/value/unit), `testimonial` (group: quote/author/role/avatar)
+- `relatedPosts` (→ Posts), `featuredImage` (→ Media), SEO fields
+
+### Docs
+
+Documentation pages. Tenant-scoped, versioned. Publishes directly (no review gate).
+
+- `title`, `slug`, `body`, `section`, `order` (default 0), `versionTag`
+- No `reviewStatus` field — uses Payload's built-in draft/published toggle only
+
+### Snippets
+
+Reusable code examples. Tenant-scoped, versioned.
+
+- `title`, `slug`, `language` (select: 9 language options), `code` (code field)
+- `description`, `tags` (→ Tags)
+
+### Pages
+
+Freeform layout pages. Tenant-scoped, versioned, full publishing pipeline.
+
+- `title`, `slug` (path-style, allows `/`), SEO fields
+- `layout` (blocks): Hero, Content Section, CTA, Features, FAQ
+
+## Publishing pipeline
+
+Content collections use a two-field publishing model:
+
+| Field | Values | Purpose |
+|-------|--------|---------|
+| `_status` | `draft` · `published` | Payload's built-in versioning toggle |
+| `reviewStatus` | `draft` · `in_review` · `approved` | Editorial gate before publish |
+
+A `beforeChange` hook (`publish-gate`) blocks `_status: 'published'` unless `reviewStatus === 'approved'`. Exception: tenants with `autoPublishPolicy: 'auto_publish'` skip the review gate (Phase 3 agent fast-path).
+
+Auto-computed fields on publish:
+- `publishedAt` — set on first publish
+- `readingTime` — word count ÷ 238, rounded up
+- `excerpt` — first 160 characters of body text (if empty)
+
+## Webhook dispatcher
+
+An `afterChange` hook fires when `_status` transitions to `published`:
+
+- Payload: `{ event, collection, doc, tenant }`
+- Signed: `x-prism-signature` header (HMAC-SHA256 with tenant `webhookSecret`)
+- Headers: `x-prism-event: <collection>.published`, `x-prism-delivery: <uuid>`
+- Fire-and-forget: 10s timeout, catches errors, never blocks the response
 
 ## Tenant scoping
 
@@ -153,6 +227,6 @@ twice — once for the route, once via Payload's plugin loader.
 
 ## What's next
 
-**Phase 2** (weeks 4–6): Add the 6 content collection types — Posts, Newsletters, Case Studies, Docs, Snippets, Pages — with publishing pipeline (draft → review → publish), webhooks to consumer sites, ISR revalidation on publish.
+**Phase 2** (complete): 6 content collections — Posts, Newsletters, Case Studies, Docs, Snippets, Pages — with 3-state publishing pipeline (draft → review → published), HMAC-signed publish webhooks, and rich text editor with code blocks, callouts, and tables.
 
 **Phase 3** (weeks 7–14): The multi-agent AI engine — strategy layer, publishing pipeline, feedback loop. 10 specialized agents (Research, Writer, Editor, Fact-Check, Brand Voice, SEO, Headline, Image, Repurposer, Translator). pgvector-backed semantic search and internal linking.
