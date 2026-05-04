@@ -121,3 +121,63 @@ describe('createPrismClient', () => {
     expect(result.docs).toHaveLength(1);
   });
 });
+
+describe('Phase 2 resource accessors', () => {
+  const mockDoc = { id: 'n1', slug: 'weekly-1', subject: 'Weekly', tenant: 't1' };
+
+  it('lists newsletters', async () => {
+    server.use(
+      http.get('https://cms.test/api/newsletters', () =>
+        HttpResponse.json({ docs: [mockDoc], totalDocs: 1, page: 1, totalPages: 1 }),
+      ),
+    );
+    const client = createPrismClient({ baseUrl: 'https://cms.test', apiKey: 'prk_test' });
+    const result = await client.newsletters.list();
+    expect(result.docs).toHaveLength(1);
+  });
+
+  it('maps caseStudies to /api/case-studies URL', async () => {
+    server.use(
+      http.get('https://cms.test/api/case-studies', () =>
+        HttpResponse.json({ docs: [], totalDocs: 0, page: 1, totalPages: 0 }),
+      ),
+    );
+    const client = createPrismClient({ baseUrl: 'https://cms.test', apiKey: 'prk_test' });
+    const result = await client.caseStudies.list();
+    expect(result.docs).toHaveLength(0);
+  });
+
+  it('fetches docs by slug', async () => {
+    const mockDocItem = { id: 'd1', slug: 'getting-started', title: 'Getting Started', tenant: 't1' };
+    server.use(
+      http.get('https://cms.test/api/docs', () =>
+        HttpResponse.json({ docs: [mockDocItem], totalDocs: 1, page: 1, totalPages: 1 }),
+      ),
+    );
+    const client = createPrismClient({ baseUrl: 'https://cms.test', apiKey: 'prk_test' });
+    const doc = await client.docs.bySlug('getting-started');
+    expect(doc?.slug).toBe('getting-started');
+  });
+
+  it('lists snippets', async () => {
+    server.use(
+      http.get('https://cms.test/api/snippets', () =>
+        HttpResponse.json({ docs: [], totalDocs: 0, page: 1, totalPages: 0 }),
+      ),
+    );
+    const client = createPrismClient({ baseUrl: 'https://cms.test', apiKey: 'prk_test' });
+    const result = await client.snippets.list();
+    expect(result.docs).toHaveLength(0);
+  });
+
+  it('lists pages', async () => {
+    server.use(
+      http.get('https://cms.test/api/pages', () =>
+        HttpResponse.json({ docs: [], totalDocs: 0, page: 1, totalPages: 0 }),
+      ),
+    );
+    const client = createPrismClient({ baseUrl: 'https://cms.test', apiKey: 'prk_test' });
+    const result = await client.pages.list();
+    expect(result.docs).toHaveLength(0);
+  });
+});
