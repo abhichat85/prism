@@ -18,7 +18,8 @@ const isAdminOrSelf: Access = ({ req: { user }, id }) => {
   if (!user) return false;
   const u = user as unknown as PrismUser;
   if (u.role === 'admin') return true;
-  return u.id === id;
+  // Payload's id can be string or number depending on DB; coerce both sides.
+  return String(u.id) === String(id);
 };
 
 export const Authors: CollectionConfig = {

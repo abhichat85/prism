@@ -38,3 +38,6 @@ pnpm-debug.log*
 # Payload
 apps/cms/media/
 apps/cms/uploads/
+
+# Next.js auto-generated
+**/next-env.d.ts

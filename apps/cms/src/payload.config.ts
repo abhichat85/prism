@@ -4,14 +4,26 @@ import { postgresAdapter } from '@payloadcms/db-postgres';
 import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant';
 import { lexicalEditor } from '@payloadcms/richtext-lexical';
 import { s3Storage } from '@payloadcms/storage-s3';
+import { Authors, Media, Tags, Tenants } from '@prism/collections';
 import { buildConfig } from 'payload';
 import sharp from 'sharp';
 
-import { Authors } from './collections/Authors';
-import { Tenants } from './collections/Tenants';
-
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
+
+// Required env vars — fail fast at boot rather than silently misbehaving later.
+const PAYLOAD_SECRET = process.env.PAYLOAD_SECRET;
+const DATABASE_URI = process.env.DATABASE_URI;
+if (!PAYLOAD_SECRET) {
+  throw new Error('PAYLOAD_SECRET is required (generate with: openssl rand -base64 32)');
+}
+if (!DATABASE_URI) {
+  throw new Error('DATABASE_URI is required (see .env.example)');
+}
+
+type AuthorUser = { role?: 'admin' | 'editor' | 'author' | 'viewer' };
+const isAdmin = (user: unknown): boolean =>
+  Boolean(user && (user as AuthorUser).role === 'admin');
 
 export default buildConfig({
   admin: {
@@ -26,9 +38,9 @@ export default buildConfig({
       ],
     },
   },
-  collections: [Authors, Tenants],
+  collections: [Tenants, Authors, Tags, Media],
   editor: lexicalEditor(),
-  secret: process.env.PAYLOAD_SECRET || '',
+  secret: PAYLOAD_SECRET,
   cookiePrefix: 'prism',
   csrf: ['http://localhost:3000', 'https://cms.prism.dev'].filter(Boolean) as string[],
   typescript: {
@@ -36,7 +48,7 @@ export default buildConfig({
   },
   db: postgresAdapter({
     pool: {
-      connectionString: process.env.DATABASE_URI || '',
+      connectionString: DATABASE_URI,
     },
     migrationDir: path.resolve(dirname, 'migrations'),
     push: process.env.NODE_ENV === 'development',
@@ -62,20 +74,22 @@ export default buildConfig({
       },
     }),
     multiTenantPlugin({
+      // Tenant-scoped collections: tenant relationship auto-injected by plugin.
+      // Tenants itself is the tenant collection; Authors is global (admins span tenants).
       collections: {
-        // Will be populated as collections are added in Block 2
+        media: {},
+        tags: {},
       },
       tenantField: {
         access: {
           read: () => true,
-          update: ({ req }) => req.user?.role === 'admin',
+          update: ({ req }) => isAdmin(req.user),
         },
       },
       tenantsArrayField: {
         includeDefaultField: false,
       },
-      userHasAccessToAllTenants: (user) =>
-        Boolean(user && (user as { role?: string }).role === 'admin'),
+      userHasAccessToAllTenants: (user) => isAdmin(user),
     }),
   ],
 });
