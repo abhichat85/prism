@@ -21,7 +21,9 @@ describe('indexDocument', () => {
       embedding: new Array(1536).fill(0.1),
     });
     expect(query).toHaveBeenCalledTimes(1);
-    const [sql, params] = query.mock.calls[0];
+    const call = query.mock.calls[0];
+    if (!call) throw new Error('query mock not called');
+    const [sql, params] = call;
     expect(sql).toMatch(/insert into content_embeddings/i);
     expect(sql).toMatch(/on conflict.*do update/i);
     expect(params[0]).toBe('p1');

@@ -34,7 +34,9 @@ describe('semanticSearch', () => {
       score: 0.91,
       content: 'about ai',
     });
-    const [sql, params] = query.mock.calls[0];
+    const firstCall = query.mock.calls[0];
+    if (!firstCall) throw new Error('query mock not called');
+    const [sql, params] = firstCall;
     expect(sql).toMatch(/from content_embeddings/i);
     expect(sql).toMatch(/where tenant_id =/i);
     expect(params[1]).toBe('t1');
@@ -44,7 +46,9 @@ describe('semanticSearch', () => {
   it('uses default limit of 5 when not provided', async () => {
     const { payload, query } = fakePayload([]);
     await semanticSearch({ payload, query: 'x', tenantId: 't1' });
-    expect(query.mock.calls[0][1][2]).toBe(5);
+    const call = query.mock.calls[0];
+    if (!call) throw new Error('query mock not called');
+    expect(call[1][2]).toBe(5);
   });
 
   it('returns empty array when no rows', async () => {

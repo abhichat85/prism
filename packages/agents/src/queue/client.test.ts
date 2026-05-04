@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const startMock = vi.fn().mockResolvedValue(undefined);
 const stopMock = vi.fn().mockResolvedValue(undefined);
@@ -13,7 +13,7 @@ vi.mock('pg-boss', () => {
   };
 });
 
-import { createQueueClient, _resetClientForTests } from './client';
+import { _resetClientForTests, createQueueClient } from './client';
 
 describe('createQueueClient', () => {
   beforeEach(() => {
