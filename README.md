@@ -8,12 +8,17 @@ blog from a single Payload v3 CMS with a multi-agent AI pipeline.
 
 ✅ **Phase 1 — Foundation** (complete)
 - Payload v3 + Next.js 15 admin app at `apps/cms`
-- 4 collections live: Tenants · Authors · Tags · Media
+- 4 base collections: Tenants · Authors · Tags · Media
 - Multi-tenant access control with per-collection scoping
 - API-key gated REST + GraphQL endpoints
 - 3 SDK packages: `@prism/types`, `@prism/core`, `@prism/test`
 
-🚧 **Phase 2 — Content collections** (Posts, Newsletters, Case Studies, Docs, Snippets, Pages) — next
+✅ **Phase 2 — Content Collections** (complete)
+- 6 content collections: Posts · Newsletters · Case Studies · Docs · Snippets · Pages
+- 3-state publishing pipeline: draft → review → published
+- HMAC-signed publish webhooks
+- Rich text editor with code blocks, callouts, tables
+- SDK extended with typed resource accessors for all collections
 
 📅 **Phase 3 — AI Engine** (10-agent multi-layer pipeline) — see spec
 
@@ -24,7 +29,7 @@ prism/
 ├── apps/
 │   └── cms/                    # Payload v3 + Next.js 15 admin
 ├── packages/
-│   ├── collections/            # Shared collection definitions (Tenants, Authors, Tags, Media)
+│   ├── collections/            # Shared collection definitions (10 collections)
 │   ├── core/                   # @prism/core — typed REST client (publishable)
 │   ├── test/                   # @prism/test — mock client for downstream tests (publishable)
 │   ├── types/                  # @prism/types — auto-generated types from Payload (publishable)
@@ -105,19 +110,24 @@ Per-package: `pnpm --filter @prism/<name> <task>`.
 import { createPrismClient } from '@prism/core';
 
 const prism = createPrismClient({
-  baseUrl: process.env.PRISM_BASE_URL!,    // e.g. https://cms.prism.dev
-  apiKey: process.env.PRISM_API_KEY!,      // prk_* from Tenant config
+  baseUrl: process.env.PRISM_BASE_URL!,
+  apiKey: process.env.PRISM_API_KEY!,
   retry: { maxAttempts: 3, baseDelayMs: 200 },
 });
 
-// REST
-const { docs: tags } = await prism.tags.list({ limit: 20 });
-const { docs: media } = await prism.media.list({ where: { tenant: { equals: 'einstein-labs' } } });
+// List published posts
+const { docs: posts } = await prism.posts.list({ limit: 10, draft: false });
+
+// Get a single post by slug
+const post = await prism.posts.bySlug('hello-world');
+
+// Browse case studies
+const { docs: studies } = await prism.caseStudies.list({ limit: 5 });
 
 // Errors
 import { PrismAuthError, PrismApiError } from '@prism/core';
 try {
-  await prism.tenants.list();
+  await prism.posts.list();
 } catch (err) {
   if (err instanceof PrismAuthError) { /* invalid api key */ }
   if (err instanceof PrismApiError && err.status >= 500) { /* server side */ }
