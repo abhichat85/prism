@@ -1,0 +1,40 @@
+{
+  "name": "@prism/test",
+  "version": "0.0.1",
+  "description": "Mock client for testing sites that consume @prism/core without hitting a real CMS.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./fixtures": {
+      "types": "./dist/fixtures.d.ts",
+      "import": "./dist/fixtures.js"
+    }
+  },
+  "files": ["dist"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "lint": "biome check src",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@prism/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@prism/tsconfig": "workspace:*",
+    "tsup": "8.3.0",
+    "vitest": "2.1.4"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
