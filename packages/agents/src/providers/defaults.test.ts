@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AGENT_NAMES } from './types';
 import { HARDCODED_DEFAULTS } from './defaults';
+import { AGENT_NAMES } from './types';
 
 describe('HARDCODED_DEFAULTS', () => {
   it('has an entry for every agent', () => {

@@ -23,12 +23,7 @@ export const AGENT_NAMES: readonly AgentName[] = [
   'translator',
 ] as const;
 
-export type ProviderName =
-  | 'anthropic'
-  | 'openai'
-  | 'ollama'
-  | 'google'
-  | 'mistral';
+export type ProviderName = 'anthropic' | 'openai' | 'ollama' | 'google' | 'mistral';
 
 export interface AgentModelConfig {
   provider: ProviderName | string;
