@@ -32,9 +32,9 @@ export interface ListQuery {
 
 /** Base fields shared by all content collections */
 interface ContentBase {
-  id: string;
+  id: number | string;
   slug: string;
-  tenant: string | { id: string };
+  tenant: number | string | { id: number | string };
   _status?: 'draft' | 'published';
   reviewStatus?: 'draft' | 'in_review' | 'approved';
   publishedAt?: string;
@@ -45,17 +45,17 @@ interface ContentBase {
 export interface Post extends ContentBase {
   title: string;
   excerpt?: string;
-  author: string | { id: string; name?: string };
-  tags?: Array<string | { id: string }>;
-  featuredImage?: string | { id: string; url?: string };
+  author: number | string | { id: number | string; name?: string };
+  tags?: Array<number | string | { id: number | string }>;
+  featuredImage?: number | string | { id: number | string; url?: string };
   readingTime?: number;
 }
 
 export interface Newsletter extends ContentBase {
   subject: string;
   preheader?: string;
-  author?: string | { id: string };
-  tags?: Array<string | { id: string }>;
+  author?: number | string | { id: number | string };
+  tags?: Array<number | string | { id: number | string }>;
   sentAt?: string;
   recipientCount?: number;
 }
@@ -65,8 +65,8 @@ export interface CaseStudy extends ContentBase {
   client?: string;
   industry?: string;
   outcome?: string;
-  relatedPosts?: Array<string | { id: string }>;
-  featuredImage?: string | { id: string; url?: string };
+  relatedPosts?: Array<number | string | { id: number | string }>;
+  featuredImage?: number | string | { id: number | string; url?: string };
 }
 
 export interface Doc extends ContentBase {
@@ -81,7 +81,7 @@ export interface Snippet extends ContentBase {
   language: string;
   code: string;
   description?: string;
-  tags?: Array<string | { id: string }>;
+  tags?: Array<number | string | { id: number | string }>;
 }
 
 export interface Page extends ContentBase {
