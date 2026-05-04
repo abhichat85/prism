@@ -94,6 +94,9 @@ importers:
 
   packages/collections:
     dependencies:
+      '@payloadcms/richtext-lexical':
+        specifier: 3.84.1
+        version: 3.84.1(@faceless-ui/modal@3.0.0(react-dom@19.1.1(react@19.1.1))(react@19.1.1))(@faceless-ui/scroll-info@2.0.0(react-dom@19.1.1(react@19.1.1))(react@19.1.1))(@payloadcms/next@3.84.1(@types/react@19.1.0)(graphql@16.13.2)(monaco-editor@0.55.1)(next@15.4.11(@babel/core@7.29.0)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)(sass@1.77.4))(payload@3.84.1(graphql@16.13.2)(typescript@5.5.4))(react-dom@19.1.1(react@19.1.1))(react@19.1.1)(typescript@5.5.4))(@types/react@19.1.0)(monaco-editor@0.55.1)(next@15.4.11(@babel/core@7.29.0)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)(sass@1.77.4))(payload@3.84.1(graphql@16.13.2)(typescript@5.5.4))(react-dom@19.1.1(react@19.1.1))(react@19.1.1)(typescript@5.5.4)(yjs@13.6.30)
       payload:
         specifier: 3.84.1
         version: 3.84.1(graphql@16.13.2)(typescript@5.5.4)
