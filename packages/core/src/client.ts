@@ -1,0 +1,129 @@
+import { PrismApiError, PrismAuthError, PrismNetworkError } from './errors';
+import type {
+  ListQuery,
+  ListResult,
+  PostStub,
+  PrismClientOptions,
+  RetryOptions,
+} from './types';
+
+const DEFAULT_RETRY: RetryOptions = { maxAttempts: 3, baseDelayMs: 200 };
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const isRetryableStatus = (status: number) =>
+  status >= 500 || status === 408 || status === 429;
+
+const buildSearchParams = (query: ListQuery | undefined): string => {
+  if (!query) return '';
+  const params = new URLSearchParams();
+  if (query.limit !== undefined) params.set('limit', String(query.limit));
+  if (query.page !== undefined) params.set('page', String(query.page));
+  if (query.sort) params.set('sort', query.sort);
+  if (query.depth !== undefined) params.set('depth', String(query.depth));
+  if (query.draft) params.set('draft', 'true');
+  if (query.where) {
+    for (const [field, condition] of Object.entries(query.where)) {
+      if (typeof condition === 'object' && condition !== null) {
+        for (const [op, value] of Object.entries(condition as Record<string, unknown>)) {
+          params.set(`where[${field}][${op}]`, String(value));
+        }
+      } else {
+        params.set(`where[${field}][equals]`, String(condition));
+      }
+    }
+  }
+  const s = params.toString();
+  return s ? `?${s}` : '';
+};
+
+export const createPrismClient = (options: PrismClientOptions) => {
+  const fetchFn = options.fetch ?? globalThis.fetch.bind(globalThis);
+  const retry = { ...DEFAULT_RETRY, ...options.retry };
+
+  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const url = `${options.baseUrl.replace(/\/$/, '')}${path}`;
+    let lastError: unknown;
+
+    for (let attempt = 1; attempt <= retry.maxAttempts; attempt++) {
+      try {
+        const res = await fetchFn(url, {
+          ...init,
+          headers: {
+            'content-type': 'application/json',
+            'x-prism-api-key': options.apiKey,
+            ...(init.headers ?? {}),
+          },
+          cache: options.cache,
+          signal: options.signal,
+        });
+
+        if (res.ok) {
+          return (await res.json()) as T;
+        }
+
+        const body = await res.json().catch(() => ({}));
+
+        if (res.status === 401 || res.status === 403) {
+          throw new PrismAuthError(`PRISM auth failed: ${res.status}`, body);
+        }
+
+        if (isRetryableStatus(res.status) && attempt < retry.maxAttempts) {
+          await sleep(retry.baseDelayMs * 2 ** (attempt - 1));
+          continue;
+        }
+
+        throw new PrismApiError(
+          `PRISM request failed: ${res.status}`,
+          res.status,
+          body,
+        );
+      } catch (err) {
+        if (err instanceof PrismApiError) throw err;
+        lastError = err;
+        if (attempt < retry.maxAttempts) {
+          await sleep(retry.baseDelayMs * 2 ** (attempt - 1));
+          continue;
+        }
+      }
+    }
+
+    throw new PrismNetworkError('PRISM network error after retries', lastError);
+  }
+
+  return {
+    posts: {
+      list: (query?: ListQuery) =>
+        request<ListResult<PostStub>>(`/api/posts${buildSearchParams(query)}`),
+
+      bySlug: async (slug: string) => {
+        const result = await request<ListResult<PostStub>>(
+          `/api/posts${buildSearchParams({ where: { slug: { equals: slug } }, limit: 1 })}`,
+        );
+        return result.docs[0] ?? null;
+      },
+
+      byId: (id: string) =>
+        request<PostStub>(`/api/posts/${encodeURIComponent(id)}`),
+    },
+
+    tags: {
+      list: (query?: ListQuery) =>
+        request<ListResult<unknown>>(`/api/tags${buildSearchParams(query)}`),
+    },
+
+    media: {
+      list: (query?: ListQuery) =>
+        request<ListResult<unknown>>(`/api/media${buildSearchParams(query)}`),
+    },
+
+    tenants: {
+      list: (query?: ListQuery) =>
+        request<ListResult<unknown>>(`/api/tenants${buildSearchParams(query)}`),
+    },
+
+    raw: <T>(path: string, init?: RequestInit) => request<T>(path, init),
+  };
+};
+
+export type PrismClient = ReturnType<typeof createPrismClient>;
