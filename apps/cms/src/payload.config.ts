@@ -43,6 +43,12 @@ export default buildConfig({
   secret: PAYLOAD_SECRET,
   cookiePrefix: 'prism',
   csrf: ['http://localhost:3000', 'https://cms.prism.dev'].filter(Boolean) as string[],
+  cors: {
+    // Phase 1: accept all origins; API key auth gates writes via middleware.
+    // Phase 2 will enforce per-tenant origin allowlist via a request hook.
+    origins: '*',
+    headers: ['x-prism-api-key', 'x-prism-tenant'],
+  },
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },

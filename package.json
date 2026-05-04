@@ -24,5 +24,20 @@
     "@biomejs/biome": "1.9.4",
     "turbo": "2.3.0",
     "typescript": "5.5.4"
+  },
+  "pnpm": {
+    "overrides": {
+      "graphql": "16.13.2",
+      "payload": "3.84.1",
+      "@payloadcms/db-postgres": "3.84.1",
+      "@payloadcms/graphql": "3.84.1",
+      "@payloadcms/next": "3.84.1",
+      "@payloadcms/plugin-cloud-storage": "3.84.1",
+      "@payloadcms/plugin-multi-tenant": "3.84.1",
+      "@payloadcms/richtext-lexical": "3.84.1",
+      "@payloadcms/storage-s3": "3.84.1",
+      "@payloadcms/translations": "3.84.1",
+      "@payloadcms/ui": "3.84.1"
+    }
   }
 }

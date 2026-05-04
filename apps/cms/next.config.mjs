@@ -11,6 +11,10 @@ const nextConfig = {
   turbopack: {
     root: path.resolve(__dirname),
   },
+  // Prevent Next from bundling graphql/payload — they must be loaded as a
+  // single Node module instance to avoid `Cannot use GraphQLScalarType from
+  // another module or realm` at runtime.
+  serverExternalPackages: ['payload', 'graphql', '@payloadcms/graphql'],
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: '**.r2.cloudflarestorage.com' },
