@@ -4,7 +4,18 @@ import { postgresAdapter } from '@payloadcms/db-postgres';
 import { multiTenantPlugin } from '@payloadcms/plugin-multi-tenant';
 import { lexicalEditor } from '@payloadcms/richtext-lexical';
 import { s3Storage } from '@payloadcms/storage-s3';
-import { Authors, Media, Tags, Tenants } from '@prism/collections';
+import {
+  Authors,
+  CaseStudies,
+  DocsCollection,
+  Media,
+  Newsletters,
+  Pages,
+  Posts,
+  Snippets,
+  Tags,
+  Tenants,
+} from '@prism/collections';
 import { buildConfig } from 'payload';
 import sharp from 'sharp';
 
@@ -38,7 +49,18 @@ export default buildConfig({
       ],
     },
   },
-  collections: [Tenants, Authors, Tags, Media],
+  collections: [
+    Tenants,
+    Authors,
+    Tags,
+    Media,
+    Posts,
+    Newsletters,
+    CaseStudies,
+    DocsCollection,
+    Snippets,
+    Pages,
+  ],
   editor: lexicalEditor(),
   secret: PAYLOAD_SECRET,
   cookiePrefix: 'prism',
@@ -85,6 +107,12 @@ export default buildConfig({
       collections: {
         media: {},
         tags: {},
+        posts: {},
+        newsletters: {},
+        'case-studies': {},
+        docs: {},
+        snippets: {},
+        pages: {},
       },
       tenantField: {
         access: {
