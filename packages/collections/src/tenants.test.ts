@@ -32,3 +32,34 @@ describe('Tenants collection', () => {
     expect(Tenants.access?.delete).toBeDefined();
   });
 });
+
+describe('Tenants — Phase 3 fields', () => {
+  it('has translationLanguages array field', () => {
+    const f = Tenants.fields.find((x) => 'name' in x && x.name === 'translationLanguages');
+    expect(f).toBeDefined();
+    if (f && 'type' in f) expect(f.type).toBe('array');
+  });
+
+  it('has agentConfig JSON field', () => {
+    const f = Tenants.fields.find((x) => 'name' in x && x.name === 'agentConfig');
+    expect(f).toBeDefined();
+    if (f && 'type' in f) expect(f.type).toBe('json');
+  });
+
+  it('has dailyStrategyScan checkbox defaulting to false', () => {
+    const f = Tenants.fields.find((x) => 'name' in x && x.name === 'dailyStrategyScan');
+    expect(f).toBeDefined();
+    if (f && 'type' in f) {
+      expect(f.type).toBe('checkbox');
+      expect((f as { defaultValue?: boolean }).defaultValue).toBe(false);
+    }
+  });
+
+  it('has strategyScanCron text field with daily 6am default', () => {
+    const f = Tenants.fields.find((x) => 'name' in x && x.name === 'strategyScanCron');
+    expect(f).toBeDefined();
+    if (f && 'defaultValue' in f) {
+      expect(f.defaultValue).toBe('0 6 * * *');
+    }
+  });
+});

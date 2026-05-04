@@ -146,8 +146,7 @@ export const Tenants: CollectionConfig = {
         { label: 'Auto-Publish', value: 'auto_publish' },
       ],
       admin: {
-        description:
-          'Whether agent-generated content auto-publishes or queues for human approval.',
+        description: 'Whether agent-generated content auto-publishes or queues for human approval.',
       },
     },
     {
@@ -155,6 +154,43 @@ export const Tenants: CollectionConfig = {
       type: 'array',
       fields: [{ name: 'origin', type: 'text', required: true }],
       admin: { description: 'CORS allowlist for this tenant.' },
+    },
+    {
+      name: 'translationLanguages',
+      type: 'array',
+      fields: [
+        {
+          name: 'language',
+          type: 'text',
+          required: true,
+          admin: { description: 'ISO 639-1 code (e.g. "es", "fr").' },
+        },
+      ],
+      admin: { description: 'Languages the Translator agent produces sibling docs in.' },
+    },
+    {
+      name: 'agentConfig',
+      type: 'json',
+      admin: {
+        description:
+          'Per-tenant agent model overrides. Schema: { agentName: { provider, model, baseURL?, apiKey? } }. Empty = falls back to env vars then defaults.',
+      },
+    },
+    {
+      name: 'dailyStrategyScan',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'Opt in to daily Strategy Agent scans of competitor URLs.',
+      },
+    },
+    {
+      name: 'strategyScanCron',
+      type: 'text',
+      defaultValue: '0 6 * * *',
+      admin: {
+        description: 'Cron expression for the daily strategy scan (default 06:00 UTC).',
+      },
     },
   ],
 };
