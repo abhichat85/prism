@@ -18,6 +18,7 @@
     "@payloadcms/db-postgres": "3.84.1",
     "@payloadcms/next": "3.84.1",
     "@payloadcms/richtext-lexical": "3.84.1",
+    "@payloadcms/storage-s3": "3.84.1",
     "next": "15.4.11",
     "payload": "3.84.1",
     "react": "19.1.1",
