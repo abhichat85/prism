@@ -78,6 +78,12 @@ export interface Config {
     authors: Author;
     tags: Tag;
     media: Media;
+    posts: Post;
+    newsletters: Newsletter;
+    'case-studies': CaseStudy;
+    docs: Doc;
+    snippets: Snippet;
+    pages: Page;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -89,6 +95,12 @@ export interface Config {
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
     tags: TagsSelect<false> | TagsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    posts: PostsSelect<false> | PostsSelect<true>;
+    newsletters: NewslettersSelect<false> | NewslettersSelect<true>;
+    'case-studies': CaseStudiesSelect<false> | CaseStudiesSelect<true>;
+    docs: DocsSelect<false> | DocsSelect<true>;
+    snippets: SnippetsSelect<false> | SnippetsSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -355,6 +367,454 @@ export interface Tag {
   createdAt: string;
 }
 /**
+ * Blog articles with full SEO support.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts".
+ */
+export interface Post {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title: string;
+  /**
+   * Lowercase letters, numbers, and hyphens only (e.g. "hello-world")
+   */
+  slug: string;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * Short summary. Auto-generated from body if left empty.
+   */
+  excerpt?: string | null;
+  author: number | Author;
+  tags?: (number | Tag)[] | null;
+  featuredImage?: (number | null) | Media;
+  /**
+   * Auto-calculated from body word count.
+   */
+  readingTime?: number | null;
+  /**
+   * Editorial review status. Must be "Approved" before publishing.
+   */
+  reviewStatus: 'draft' | 'in_review' | 'approved';
+  /**
+   * Auto-set when first published.
+   */
+  publishedAt?: string | null;
+  /**
+   * Page title for search engines. Falls back to main title if empty.
+   */
+  seoTitle?: string | null;
+  /**
+   * Meta description for search results. Falls back to excerpt if empty.
+   */
+  seoDescription?: string | null;
+  /**
+   * External canonical URL if this content is originally published elsewhere.
+   */
+  canonicalUrl?: string | null;
+  /**
+   * Open Graph image. Falls back to featured image if empty.
+   */
+  ogImage?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Email newsletter content. Sent via external provider in Phase 4.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "newsletters".
+ */
+export interface Newsletter {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  subject: string;
+  /**
+   * Lowercase letters, numbers, and hyphens only (e.g. "hello-world")
+   */
+  slug: string;
+  /**
+   * Email preview text shown in inbox (max 150 chars).
+   */
+  preheader?: string | null;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  author?: (number | null) | Author;
+  tags?: (number | Tag)[] | null;
+  /**
+   * Set when email is dispatched (Phase 4).
+   */
+  sentAt?: string | null;
+  /**
+   * Set by email provider callback (Phase 4).
+   */
+  recipientCount?: number | null;
+  /**
+   * Editorial review status. Must be "Approved" before publishing.
+   */
+  reviewStatus: 'draft' | 'in_review' | 'approved';
+  /**
+   * Auto-set when first published.
+   */
+  publishedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Client success stories with structured metrics.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "case-studies".
+ */
+export interface CaseStudy {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title: string;
+  /**
+   * Lowercase letters, numbers, and hyphens only (e.g. "hello-world")
+   */
+  slug: string;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * Client or company name.
+   */
+  client?: string | null;
+  /**
+   * Client industry.
+   */
+  industry?: string | null;
+  /**
+   * One-line result summary.
+   */
+  outcome?: string | null;
+  /**
+   * Key results (e.g. "Revenue: +45%").
+   */
+  metrics?:
+    | {
+        label: string;
+        value: string;
+        /**
+         * e.g. %, $, x
+         */
+        unit?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Client testimonial quote.
+   */
+  testimonial?: {
+    quote?: string | null;
+    /**
+     * Person who gave the quote.
+     */
+    author?: string | null;
+    /**
+     * Their role/title.
+     */
+    role?: string | null;
+    avatar?: (number | null) | Media;
+  };
+  /**
+   * Blog posts related to this case study.
+   */
+  relatedPosts?: (number | Post)[] | null;
+  featuredImage?: (number | null) | Media;
+  /**
+   * Editorial review status. Must be "Approved" before publishing.
+   */
+  reviewStatus: 'draft' | 'in_review' | 'approved';
+  /**
+   * Auto-set when first published.
+   */
+  publishedAt?: string | null;
+  /**
+   * Page title for search engines. Falls back to main title if empty.
+   */
+  seoTitle?: string | null;
+  /**
+   * Meta description for search results. Falls back to excerpt if empty.
+   */
+  seoDescription?: string | null;
+  /**
+   * External canonical URL if this content is originally published elsewhere.
+   */
+  canonicalUrl?: string | null;
+  /**
+   * Open Graph image. Falls back to featured image if empty.
+   */
+  ogImage?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Technical documentation with section ordering.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "docs".
+ */
+export interface Doc {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title: string;
+  /**
+   * Lowercase letters, numbers, and hyphens only (e.g. "hello-world")
+   */
+  slug: string;
+  body: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  /**
+   * Grouping label (e.g. "Getting Started", "API Reference").
+   */
+  section?: string | null;
+  /**
+   * Sort position within section.
+   */
+  order?: number | null;
+  /**
+   * Documentation version (e.g. "v2.1").
+   */
+  versionTag?: string | null;
+  /**
+   * Auto-set when first published.
+   */
+  publishedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Reusable code blocks for embedding in posts or standalone reference.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "snippets".
+ */
+export interface Snippet {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title: string;
+  /**
+   * Lowercase letters, numbers, and hyphens only (e.g. "hello-world")
+   */
+  slug: string;
+  language: 'typescript' | 'javascript' | 'python' | 'bash' | 'json' | 'yaml' | 'go' | 'rust' | 'other';
+  /**
+   * The snippet content.
+   */
+  code: string;
+  /**
+   * What this snippet does.
+   */
+  description?: string | null;
+  tags?: (number | Tag)[] | null;
+  /**
+   * Editorial review status. Must be "Approved" before publishing.
+   */
+  reviewStatus: 'draft' | 'in_review' | 'approved';
+  /**
+   * Auto-set when first published.
+   */
+  publishedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Freeform pages built from layout blocks.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title: string;
+  /**
+   * Lowercase letters, numbers, hyphens, and forward slashes only (e.g. "pricing/enterprise")
+   */
+  slug: string;
+  /**
+   * Build the page from reusable layout sections.
+   */
+  layout: (
+    | {
+        heading: string;
+        subheading?: string | null;
+        backgroundImage?: (number | null) | Media;
+        /**
+         * Button text
+         */
+        ctaLabel?: string | null;
+        /**
+         * Button URL
+         */
+        ctaLink?: string | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'hero';
+      }
+    | {
+        body: {
+          root: {
+            type: string;
+            children: {
+              type: any;
+              version: number;
+              [k: string]: unknown;
+            }[];
+            direction: ('ltr' | 'rtl') | null;
+            format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+            indent: number;
+            version: number;
+          };
+          [k: string]: unknown;
+        };
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'contentSection';
+      }
+    | {
+        heading: string;
+        description?: string | null;
+        buttonLabel: string;
+        buttonLink: string;
+        variant?: ('primary' | 'secondary') | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'cta';
+      }
+    | {
+        heading?: string | null;
+        items?:
+          | {
+              /**
+               * Icon name or emoji
+               */
+              icon?: string | null;
+              title: string;
+              description?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'features';
+      }
+    | {
+        heading?: string | null;
+        items?:
+          | {
+              question: string;
+              answer: {
+                root: {
+                  type: string;
+                  children: {
+                    type: any;
+                    version: number;
+                    [k: string]: unknown;
+                  }[];
+                  direction: ('ltr' | 'rtl') | null;
+                  format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+                  indent: number;
+                  version: number;
+                };
+                [k: string]: unknown;
+              };
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+        blockName?: string | null;
+        blockType: 'faq';
+      }
+  )[];
+  /**
+   * Editorial review status. Must be "Approved" before publishing.
+   */
+  reviewStatus: 'draft' | 'in_review' | 'approved';
+  /**
+   * Auto-set when first published.
+   */
+  publishedAt?: string | null;
+  /**
+   * Page title for search engines. Falls back to main title if empty.
+   */
+  seoTitle?: string | null;
+  /**
+   * Meta description for search results. Falls back to excerpt if empty.
+   */
+  seoDescription?: string | null;
+  /**
+   * External canonical URL if this content is originally published elsewhere.
+   */
+  canonicalUrl?: string | null;
+  /**
+   * Open Graph image. Falls back to featured image if empty.
+   */
+  ogImage?: (number | null) | Media;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -393,6 +853,30 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'media';
         value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'posts';
+        value: number | Post;
+      } | null)
+    | ({
+        relationTo: 'newsletters';
+        value: number | Newsletter;
+      } | null)
+    | ({
+        relationTo: 'case-studies';
+        value: number | CaseStudy;
+      } | null)
+    | ({
+        relationTo: 'docs';
+        value: number | Doc;
+      } | null)
+    | ({
+        relationTo: 'snippets';
+        value: number | Snippet;
+      } | null)
+    | ({
+        relationTo: 'pages';
+        value: number | Page;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -585,6 +1069,205 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts_select".
+ */
+export interface PostsSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  slug?: T;
+  body?: T;
+  excerpt?: T;
+  author?: T;
+  tags?: T;
+  featuredImage?: T;
+  readingTime?: T;
+  reviewStatus?: T;
+  publishedAt?: T;
+  seoTitle?: T;
+  seoDescription?: T;
+  canonicalUrl?: T;
+  ogImage?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "newsletters_select".
+ */
+export interface NewslettersSelect<T extends boolean = true> {
+  tenant?: T;
+  subject?: T;
+  slug?: T;
+  preheader?: T;
+  body?: T;
+  author?: T;
+  tags?: T;
+  sentAt?: T;
+  recipientCount?: T;
+  reviewStatus?: T;
+  publishedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "case-studies_select".
+ */
+export interface CaseStudiesSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  slug?: T;
+  body?: T;
+  client?: T;
+  industry?: T;
+  outcome?: T;
+  metrics?:
+    | T
+    | {
+        label?: T;
+        value?: T;
+        unit?: T;
+        id?: T;
+      };
+  testimonial?:
+    | T
+    | {
+        quote?: T;
+        author?: T;
+        role?: T;
+        avatar?: T;
+      };
+  relatedPosts?: T;
+  featuredImage?: T;
+  reviewStatus?: T;
+  publishedAt?: T;
+  seoTitle?: T;
+  seoDescription?: T;
+  canonicalUrl?: T;
+  ogImage?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "docs_select".
+ */
+export interface DocsSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  slug?: T;
+  body?: T;
+  section?: T;
+  order?: T;
+  versionTag?: T;
+  publishedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "snippets_select".
+ */
+export interface SnippetsSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  slug?: T;
+  language?: T;
+  code?: T;
+  description?: T;
+  tags?: T;
+  reviewStatus?: T;
+  publishedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  slug?: T;
+  layout?:
+    | T
+    | {
+        hero?:
+          | T
+          | {
+              heading?: T;
+              subheading?: T;
+              backgroundImage?: T;
+              ctaLabel?: T;
+              ctaLink?: T;
+              id?: T;
+              blockName?: T;
+            };
+        contentSection?:
+          | T
+          | {
+              body?: T;
+              id?: T;
+              blockName?: T;
+            };
+        cta?:
+          | T
+          | {
+              heading?: T;
+              description?: T;
+              buttonLabel?: T;
+              buttonLink?: T;
+              variant?: T;
+              id?: T;
+              blockName?: T;
+            };
+        features?:
+          | T
+          | {
+              heading?: T;
+              items?:
+                | T
+                | {
+                    icon?: T;
+                    title?: T;
+                    description?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+        faq?:
+          | T
+          | {
+              heading?: T;
+              items?:
+                | T
+                | {
+                    question?: T;
+                    answer?: T;
+                    id?: T;
+                  };
+              id?: T;
+              blockName?: T;
+            };
+      };
+  reviewStatus?: T;
+  publishedAt?: T;
+  seoTitle?: T;
+  seoDescription?: T;
+  canonicalUrl?: T;
+  ogImage?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
