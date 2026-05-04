@@ -28,6 +28,7 @@
     "sharp": "0.34.2"
   },
   "devDependencies": {
+    "@prism/core": "workspace:*",
     "@prism/tsconfig": "workspace:*",
     "@types/node": "20.16.10",
     "@types/react": "19.1.0",

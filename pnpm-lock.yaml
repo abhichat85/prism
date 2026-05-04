@@ -67,6 +67,9 @@ importers:
         specifier: 0.34.2
         version: 0.34.2
     devDependencies:
+      '@prism/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@prism/tsconfig':
         specifier: workspace:*
         version: link:../../packages/tsconfig
