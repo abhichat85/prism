@@ -1,5 +1,11 @@
+import type { Field } from 'payload';
 import { describe, expect, it } from 'vitest';
 import { seoFields } from './seo';
+
+/** Helper to extract the name from a Field, returning undefined for nameless types like collapsible. */
+function fieldName(f: Field): string | undefined {
+  return 'name' in f ? (f as { name: string }).name : undefined;
+}
 
 describe('seoFields', () => {
   it('returns a single collapsible group named seo', () => {
@@ -16,9 +22,10 @@ describe('seoFields', () => {
     const fields = seoFields();
     const group = fields[0];
     if (group && 'fields' in group) {
-      const names = group.fields.flatMap((f: { name?: string }) =>
-        f.name ? [f.name] : [],
-      );
+      const names = group.fields.flatMap((f) => {
+        const n = fieldName(f);
+        return n ? [n] : [];
+      });
       expect(names).toContain('seoTitle');
       expect(names).toContain('seoDescription');
       expect(names).toContain('canonicalUrl');
@@ -31,7 +38,7 @@ describe('seoFields', () => {
     const group = fields[0];
     if (group && 'fields' in group) {
       const seoTitle = group.fields.find(
-        (f: { name?: string }) => f.name === 'seoTitle',
+        (f) => fieldName(f) === 'seoTitle',
       );
       expect(seoTitle).toBeDefined();
       if (seoTitle && 'maxLength' in seoTitle) {
@@ -45,7 +52,7 @@ describe('seoFields', () => {
     const group = fields[0];
     if (group && 'fields' in group) {
       const seoDescription = group.fields.find(
-        (f: { name?: string }) => f.name === 'seoDescription',
+        (f) => fieldName(f) === 'seoDescription',
       );
       expect(seoDescription).toBeDefined();
       if (seoDescription && 'maxLength' in seoDescription) {

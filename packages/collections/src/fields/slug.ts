@@ -16,7 +16,7 @@ export function slugField(options?: { pathStyle?: boolean }): TextField {
     unique: true,
     index: true,
     admin: { description: hint },
-    validate: (value: string) => {
+    validate: (value: string | null | undefined) => {
       if (!value) return 'Slug is required';
       if (!regex.test(value)) return hint;
       return true;

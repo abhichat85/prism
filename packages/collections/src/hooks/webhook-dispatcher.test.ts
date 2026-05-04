@@ -51,7 +51,7 @@ describe('createWebhookDispatcher', () => {
     await dispatcher(makeArgs(doc, previousDoc, tenant) as any);
 
     expect(mockFetch).toHaveBeenCalledOnce();
-    const [url, options] = mockFetch.mock.calls[0];
+    const [url, options] = mockFetch.mock.calls[0]!;
     expect(url).toBe('https://example.com/webhook');
     expect(options.method).toBe('POST');
 
@@ -130,7 +130,7 @@ describe('createWebhookDispatcher', () => {
 
     await dispatcher(makeArgs(doc, previousDoc, tenant) as any);
 
-    const headers = mockFetch.mock.calls[0][1].headers;
+    const headers = mockFetch.mock.calls[0]![1].headers;
     expect(headers['x-prism-event']).toBe('content.published');
     expect(headers['x-prism-delivery']).toBeDefined();
     expect(typeof headers['x-prism-delivery']).toBe('string');
