@@ -1,10 +1,15 @@
 import { PrismApiError, PrismAuthError, PrismNetworkError } from './errors';
 import type {
+  CaseStudy,
+  Doc,
   ListQuery,
   ListResult,
-  PostStub,
+  Newsletter,
+  Page,
+  Post,
   PrismClientOptions,
   RetryOptions,
+  Snippet,
 } from './types';
 
 const DEFAULT_RETRY: RetryOptions = { maxAttempts: 3, baseDelayMs: 200 };
@@ -94,17 +99,80 @@ export const createPrismClient = (options: PrismClientOptions) => {
   return {
     posts: {
       list: (query?: ListQuery) =>
-        request<ListResult<PostStub>>(`/api/posts${buildSearchParams(query)}`),
-
+        request<ListResult<Post>>(`/api/posts${buildSearchParams(query)}`),
       bySlug: async (slug: string) => {
-        const result = await request<ListResult<PostStub>>(
+        const result = await request<ListResult<Post>>(
           `/api/posts${buildSearchParams({ where: { slug: { equals: slug } }, limit: 1 })}`,
         );
         return result.docs[0] ?? null;
       },
-
       byId: (id: string) =>
-        request<PostStub>(`/api/posts/${encodeURIComponent(id)}`),
+        request<Post>(`/api/posts/${encodeURIComponent(id)}`),
+    },
+
+    newsletters: {
+      list: (query?: ListQuery) =>
+        request<ListResult<Newsletter>>(`/api/newsletters${buildSearchParams(query)}`),
+      bySlug: async (slug: string) => {
+        const result = await request<ListResult<Newsletter>>(
+          `/api/newsletters${buildSearchParams({ where: { slug: { equals: slug } }, limit: 1 })}`,
+        );
+        return result.docs[0] ?? null;
+      },
+      byId: (id: string) =>
+        request<Newsletter>(`/api/newsletters/${encodeURIComponent(id)}`),
+    },
+
+    caseStudies: {
+      list: (query?: ListQuery) =>
+        request<ListResult<CaseStudy>>(`/api/case-studies${buildSearchParams(query)}`),
+      bySlug: async (slug: string) => {
+        const result = await request<ListResult<CaseStudy>>(
+          `/api/case-studies${buildSearchParams({ where: { slug: { equals: slug } }, limit: 1 })}`,
+        );
+        return result.docs[0] ?? null;
+      },
+      byId: (id: string) =>
+        request<CaseStudy>(`/api/case-studies/${encodeURIComponent(id)}`),
+    },
+
+    docs: {
+      list: (query?: ListQuery) =>
+        request<ListResult<Doc>>(`/api/docs${buildSearchParams(query)}`),
+      bySlug: async (slug: string) => {
+        const result = await request<ListResult<Doc>>(
+          `/api/docs${buildSearchParams({ where: { slug: { equals: slug } }, limit: 1 })}`,
+        );
+        return result.docs[0] ?? null;
+      },
+      byId: (id: string) =>
+        request<Doc>(`/api/docs/${encodeURIComponent(id)}`),
+    },
+
+    snippets: {
+      list: (query?: ListQuery) =>
+        request<ListResult<Snippet>>(`/api/snippets${buildSearchParams(query)}`),
+      bySlug: async (slug: string) => {
+        const result = await request<ListResult<Snippet>>(
+          `/api/snippets${buildSearchParams({ where: { slug: { equals: slug } }, limit: 1 })}`,
+        );
+        return result.docs[0] ?? null;
+      },
+      byId: (id: string) =>
+        request<Snippet>(`/api/snippets/${encodeURIComponent(id)}`),
+    },
+
+    pages: {
+      list: (query?: ListQuery) =>
+        request<ListResult<Page>>(`/api/pages${buildSearchParams(query)}`),
+      bySlug: async (slug: string) => {
+        const result = await request<ListResult<Page>>(
+          `/api/pages${buildSearchParams({ where: { slug: { equals: slug } }, limit: 1 })}`,
+        );
+        return result.docs[0] ?? null;
+      },
+      byId: (id: string) =>
+        request<Page>(`/api/pages/${encodeURIComponent(id)}`),
     },
 
     tags: {
