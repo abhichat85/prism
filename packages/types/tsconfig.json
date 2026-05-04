@@ -1,0 +1,10 @@
+{
+  "extends": "@prism/tsconfig/library.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "rootDir": "./src",
+    "noEmit": true,
+    "incremental": false
+  },
+  "include": ["src/**/*"]
+}
