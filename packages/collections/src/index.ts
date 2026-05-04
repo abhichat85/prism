@@ -1,4 +1,10 @@
 export { Authors } from './authors';
+export { CaseStudies } from './case-studies';
+export { DocsCollection } from './docs-collection';
 export { Media } from './media';
+export { Newsletters } from './newsletters';
+export { Pages } from './pages';
+export { Posts } from './posts';
+export { Snippets } from './snippets';
 export { Tags } from './tags';
 export { Tenants } from './tenants';
