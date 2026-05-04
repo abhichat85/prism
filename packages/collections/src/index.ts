@@ -1,5 +1,8 @@
+export { AgentJobs } from './agent-jobs';
 export { Authors } from './authors';
 export { CaseStudies } from './case-studies';
+export { ContentBriefs } from './content-briefs';
+export { ContentPerformance } from './content-performance';
 export { DocsCollection } from './docs-collection';
 export { Media } from './media';
 export { Newsletters } from './newsletters';

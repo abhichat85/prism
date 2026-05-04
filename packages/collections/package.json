@@ -16,7 +16,10 @@
     "./case-studies": "./src/case-studies.ts",
     "./docs": "./src/docs-collection.ts",
     "./snippets": "./src/snippets.ts",
-    "./pages": "./src/pages.ts"
+    "./pages": "./src/pages.ts",
+    "./content-briefs": "./src/content-briefs.ts",
+    "./agent-jobs": "./src/agent-jobs.ts",
+    "./content-performance": "./src/content-performance.ts"
   },
   "scripts": {
     "lint": "biome check src",
