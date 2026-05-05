@@ -19,6 +19,8 @@ export const config = {
     '/api/docs/:path*',
     '/api/snippets/:path*',
     '/api/newsletters/:path*',
+    '/api/agents/:path*',
+    '/api/analytics-webhook',
   ],
 };
 
