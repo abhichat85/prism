@@ -147,6 +147,61 @@ An `afterChange` hook fires when `_status` transitions to `published`:
 - Headers: `x-prism-event: <collection>.published`, `x-prism-delivery: <uuid>`
 - Fire-and-forget: 10s timeout, catches errors, never blocks the response
 
+## Phase 3 — Multi-Agent AI Engine
+
+### `@prism/agents` package
+
+A new workspace package owns the agent runtime, embeddings, queue, and orchestration:
+
+- `providers/` — multi-provider LLM adapter (Anthropic, OpenAI, Ollama, Google, Mistral, OpenAI-compatible) via Vercel AI SDK
+- `embeddings/` — pgvector index + cosine search powered by `text-embedding-3-small`
+- `queue/` — pg-boss client, worker, and tick-mode runner with 5 job types
+- `agents/` — 10 agent modules (Research, Writer, Editor, Brand Voice, Fact-Check, SEO, Headline, Image, Repurposer, Translator)
+- `pipelines/` — Content (8 agents), Repurpose (1 agent), Translate (1 agent × N languages)
+- `strategy/` — competitor scraping, gap scoring, brief generation
+
+### New collections
+
+- **ContentBriefs** — entry point for content pipelines (manual or strategy-suggested)
+- **AgentJobs** — full audit trail with step-by-step telemetry (model, tokens in/out, output preview)
+- **ContentPerformance** — analytics ingested via webhook, used by Strategy Agent for topic scoring
+
+### Tenants — new fields
+
+- `translationLanguages` — ISO 639-1 codes used by the Translator
+- `agentConfig` — JSON code editor; per-tenant per-agent model overrides
+- `dailyStrategyScan` + `strategyScanCron` — opt-in scheduled topic discovery
+
+### Worker run modes
+
+| Mode | Trigger | Latency | Use |
+|------|---------|---------|-----|
+| `daemon` | `payload.onInit` long-poll | real-time | local dev, dedicated worker host |
+| `tick` | `/api/agents/tick` cron-driven | up to 60s | Vercel serverless |
+
+Embedding jobs run inline in tick mode — publish gets +1s, no 60s delay on search index.
+
+### Pipeline flow
+
+```
+ContentBrief approved
+   → /api/agents/content/trigger
+   → AgentJob created (status: queued)
+   → pg-boss: 'content-pipeline'
+   → Research → Writer → Editor → Brand Voice → Fact-Check → SEO → Headline → Image
+   → Document created in target collection (review_required ⇒ in_review draft;
+                                              auto_publish ⇒ approved + published)
+   → afterChange hook: publish webhook + embed-document job
+   → Optional: /api/agents/repurpose/trigger or /translate/trigger
+```
+
+### Multi-provider routing
+
+Resolution order for every agent:
+1. Per-tenant `agentConfig` JSON override
+2. Environment variables (`AGENT_<NAME>_PROVIDER`, `AGENT_<NAME>_MODEL`, `_BASE_URL`, `_API_KEY`)
+3. Hardcoded sensible defaults (Anthropic claude-haiku for most, claude-sonnet for Writer/Editor, OpenAI dall-e-3 for Image)
+
 ## Tenant scoping
 
 Two access helpers in `@prism/collections/access/tenant-scoped`:
@@ -227,6 +282,6 @@ twice — once for the route, once via Payload's plugin loader.
 
 ## What's next
 
-**Phase 2** (complete): 6 content collections — Posts, Newsletters, Case Studies, Docs, Snippets, Pages — with 3-state publishing pipeline (draft → review → published), HMAC-signed publish webhooks, and rich text editor with code blocks, callouts, and tables.
+**Phase 3** (complete): 10-agent AI engine, pgvector embeddings, pg-boss queue, strategy layer, analytics webhook.
 
-**Phase 3** (weeks 7–14): The multi-agent AI engine — strategy layer, publishing pipeline, feedback loop. 10 specialized agents (Research, Writer, Editor, Fact-Check, Brand Voice, SEO, Headline, Image, Repurposer, Translator). pgvector-backed semantic search and internal linking.
+**Phase 4**: Distribution (auto-post to LinkedIn/Twitter), multi-chunk embeddings, A/B headline testing, dedicated analytics dashboard.
