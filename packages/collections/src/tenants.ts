@@ -192,5 +192,51 @@ export const Tenants: CollectionConfig = {
         description: 'Cron expression for the daily strategy scan (default 06:00 UTC).',
       },
     },
+    // --- Phase 4: Email ---
+    {
+      name: 'resendApiKey',
+      type: 'text',
+      admin: {
+        description: 'Resend API key for sending newsletters.',
+      },
+    },
+    {
+      name: 'fromEmail',
+      type: 'email',
+      admin: {
+        description: 'Sender email for newsletters (default: newsletter@domain).',
+      },
+    },
+    {
+      name: 'fromName',
+      type: 'text',
+      admin: {
+        description: 'Sender name for newsletters (default: tenant name).',
+      },
+    },
+    {
+      name: 'replyToEmail',
+      type: 'email',
+      admin: {
+        description: 'Reply-to address for newsletters.',
+      },
+    },
+    // --- Phase 4: Monitoring ---
+    {
+      name: 'sentryDsn',
+      type: 'text',
+      admin: {
+        description: 'Per-tenant Sentry DSN for error tracking (optional, falls back to global).',
+      },
+    },
+    // --- Phase 4: Social ---
+    {
+      name: 'autoDistribute',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'Auto-distribute content to social platforms on publish.',
+      },
+    },
   ],
 };

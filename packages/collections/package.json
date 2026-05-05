@@ -19,7 +19,10 @@
     "./pages": "./src/pages.ts",
     "./content-briefs": "./src/content-briefs.ts",
     "./agent-jobs": "./src/agent-jobs.ts",
-    "./content-performance": "./src/content-performance.ts"
+    "./audit-events": "./src/audit-events.ts",
+    "./content-performance": "./src/content-performance.ts",
+    "./distributions": "./src/distributions.ts",
+    "./subscribers": "./src/subscribers.ts"
   },
   "scripts": {
     "lint": "biome check src",

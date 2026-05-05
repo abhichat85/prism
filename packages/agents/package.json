@@ -7,7 +7,10 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./queue/triggers": "./src/queue/triggers.ts"
+    "./auth/totp": "./src/auth/totp.ts",
+    "./queue/triggers": "./src/queue/triggers.ts",
+    "./email/resend-service": "./src/email/resend-service.ts",
+    "./embeddings/search-multi": "./src/embeddings/search-multi.ts"
   },
   "scripts": {
     "lint": "biome check src",

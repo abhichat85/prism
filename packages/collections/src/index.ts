@@ -1,13 +1,16 @@
 export { AgentJobs } from './agent-jobs';
+export { AuditEvents } from './audit-events';
 export { Authors } from './authors';
 export { CaseStudies } from './case-studies';
 export { ContentBriefs } from './content-briefs';
 export { ContentPerformance } from './content-performance';
+export { Distributions } from './distributions';
 export { DocsCollection } from './docs-collection';
 export { Media } from './media';
 export { Newsletters } from './newsletters';
 export { Pages } from './pages';
 export { Posts } from './posts';
 export { Snippets } from './snippets';
+export { Subscribers } from './subscribers';
 export { Tags } from './tags';
 export { Tenants } from './tenants';
