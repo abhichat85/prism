@@ -19,6 +19,7 @@
     "@ai-sdk/mistral": "^1.0.0",
     "@ai-sdk/openai": "^1.0.0",
     "ai": "^4.0.0",
+    "cheerio": "^1.0.0",
     "ollama-ai-provider": "^1.0.0",
     "payload": "3.84.1",
     "pg-boss": "^10.0.0",
