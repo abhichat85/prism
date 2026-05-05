@@ -30,7 +30,6 @@ interface PostDoc {
   excerpt: string;
   seoTitle: string;
   seoDescription: string;
-  tags?: Array<string | number | { id: string | number }>;
   tenant: TenantDoc | string | number;
 }
 
@@ -127,7 +126,8 @@ export async function runTranslatePipeline(args: RunArgs): Promise<TranslatePipe
           seoTitle: out.output.translated.seoTitle,
           seoDescription: out.output.translated.seoDescription,
           tenant: tenant.id,
-          tags: [post.id],
+          // NOTE: cross-reference back to source post deferred to Phase 4
+          // (proper localization / `translatedFrom` field on Posts).
           reviewStatus: 'in_review',
           _status: 'draft',
         } as never,
