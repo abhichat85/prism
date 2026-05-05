@@ -7,9 +7,9 @@ import { type EmbedDocumentPayload, JOB_TYPES } from './jobs';
  * - Daemon / queue mode: enqueues a pg-boss job for the worker to consume.
  * - Tick mode (`AGENT_WORKER_MODE === 'tick'`): runs the embed inline by
  *   importing the host's payload config. The `@payload-config` alias only
- *   resolves inside `apps/cms` (where this is invoked from), so the
- *   ts-expect-error below is intentional — typecheck in the agents package
- *   itself cannot see that alias.
+ *   resolves inside `apps/cms` (where this is invoked from). We compute the
+ *   specifier at runtime so the agents package itself doesn't need the alias
+ *   to typecheck.
  * - Skips silently if `DATABASE_URI` is not set (e.g. tests).
  */
 export async function triggerEmbedJob(data: EmbedDocumentPayload): Promise<void> {
@@ -18,9 +18,12 @@ export async function triggerEmbedJob(data: EmbedDocumentPayload): Promise<void>
   if (process.env.AGENT_WORKER_MODE === 'tick') {
     const { handleEmbedDocument } = await import('./handlers/embed-document');
     const { getPayload } = await import('payload');
-    // @ts-expect-error — `@payload-config` is an alias defined only in apps/cms;
-    // tick mode is only ever invoked from inside the CMS runtime where it resolves.
-    const config = await import('@payload-config');
+    // Hide the alias from TS static analysis: the agents package can't resolve
+    // `@payload-config`, but the CMS runtime (where tick mode runs) can.
+    const configSpecifier = '@payload-config';
+    const config = (await import(/* @vite-ignore */ configSpecifier)) as {
+      default: Parameters<typeof getPayload>[0]['config'];
+    };
     const payload = await getPayload({ config: config.default });
     await handleEmbedDocument({ payload, data });
     return;

@@ -39,7 +39,7 @@ export async function getOrCreateAiAuthor(args: Args): Promise<AiAuthor> {
       role: 'author',
       isAiAgent: true,
       tenants: [args.tenantId],
-    },
+    } as never,
   });
   return { id: (created as { id: string | number }).id, email };
 }

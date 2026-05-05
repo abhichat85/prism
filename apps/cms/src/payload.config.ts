@@ -91,6 +91,20 @@ export default buildConfig({
   graphQL: {
     schemaOutputFile: path.resolve(dirname, '../generated-schema.graphql'),
   },
+  onInit: async (payload) => {
+    if (process.env.AGENT_WORKER_MODE === 'daemon') {
+      try {
+        const { startWorker } = await import('@prism/agents');
+        await startWorker(payload);
+        payload.logger?.info?.('Phase 3 agent worker started in daemon mode');
+      } catch (err) {
+        payload.logger?.warn?.({
+          err,
+          msg: 'Failed to start Phase 3 agent worker (non-fatal)',
+        });
+      }
+    }
+  },
   plugins: [
     s3Storage({
       collections: {

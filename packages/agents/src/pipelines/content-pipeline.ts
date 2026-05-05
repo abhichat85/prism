@@ -107,7 +107,7 @@ export async function runContentPipeline(args: RunArgs): Promise<ContentPipeline
   await payload.update({
     collection: 'content-briefs',
     id: brief.id,
-    data: { status: 'in_progress', agentJob: agentJobId },
+    data: { status: 'in_progress', agentJob: agentJobId } as never,
   });
 
   const ctx: AgentContext = {

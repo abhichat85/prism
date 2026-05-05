@@ -12,7 +12,7 @@ interface Args {
 export async function handleEmbedDocument(args: Args): Promise<void> {
   const { payload, data } = args;
   const doc = (await payload.findByID({
-    collection: data.collection,
+    collection: data.collection as never,
     id: data.docId,
     depth: 0,
   })) as { id: string | number; title?: string; subject?: string; body?: unknown } | null;
