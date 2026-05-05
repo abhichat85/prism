@@ -88,3 +88,60 @@ export interface Page extends ContentBase {
   title: string;
   layout?: unknown[];
 }
+
+export interface ContentBrief {
+  id: number | string;
+  title: string;
+  topic: string;
+  targetCollection: 'posts' | 'newsletters' | 'case-studies' | 'docs';
+  keywords?: Array<{ keyword: string }>;
+  targetAudience?: string;
+  tone?: 'professional' | 'conversational' | 'technical' | 'storytelling';
+  status: 'suggested' | 'approved' | 'dismissed' | 'in_progress' | 'completed' | 'failed';
+  source: 'manual' | 'strategy_agent';
+  agentJob?: number | string;
+  performanceContext?: Record<string, unknown>;
+  tenant: number | string | { id: number | string };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AgentJobStep {
+  agent: string;
+  status: 'pending' | 'running' | 'done' | 'failed' | 'skipped';
+  startedAt?: string;
+  completedAt?: string;
+  outputPreview?: string;
+  error?: string;
+  model?: string;
+  tokensIn?: number;
+  tokensOut?: number;
+}
+
+export interface AgentJob {
+  id: number | string;
+  contentBrief?: number | string | ContentBrief;
+  sourcePost?: number | string | { id: number | string };
+  pipeline: 'content' | 'repurpose' | 'translate';
+  status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+  steps?: AgentJobStep[];
+  resultId?: string;
+  resultCollection?: string;
+  startedAt?: string;
+  completedAt?: string;
+  errorMessage?: string;
+  tenant: number | string | { id: number | string };
+}
+
+export interface ContentPerformance {
+  id: number | string;
+  post: number | string | { id: number | string };
+  source: string;
+  pageViews?: number;
+  uniqueVisitors?: number;
+  avgTimeOnPage?: number;
+  bounceRate?: number;
+  conversions?: number;
+  measuredAt: string;
+  tenant: number | string | { id: number | string };
+}
