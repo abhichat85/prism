@@ -1,10 +1,8 @@
 import type { CollectionConfig } from 'payload';
-import { tenantScopedRead } from './access/tenant-scoped';
+import { tenantScopedRead, tenantScopedWrite } from './access/tenant-scoped';
 
 const isAdmin = ({ req }: { req: { user?: unknown } }) =>
   Boolean(req.user && (req.user as { role?: string }).role === 'admin');
-
-const isAuthenticated = ({ req }: { req: { user?: unknown } }) => Boolean(req.user);
 
 export const AgentJobs: CollectionConfig = {
   slug: 'agent-jobs',
@@ -22,8 +20,8 @@ export const AgentJobs: CollectionConfig = {
   },
   access: {
     read: tenantScopedRead,
-    create: isAuthenticated,
-    update: isAuthenticated,
+    create: tenantScopedWrite,
+    update: tenantScopedWrite,
     delete: isAdmin,
   },
   fields: [
