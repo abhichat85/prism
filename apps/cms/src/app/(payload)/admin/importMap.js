@@ -30,6 +30,7 @@ import { CodeComponent as CodeComponent_e70f5e05f09f93e00b997edb1ef0c864 } from 
 import { codeConverterClient as codeConverterClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { CodeBlockBlockComponent as CodeBlockBlockComponent_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { FixedToolbarFeatureClient as FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
+import { default as default_109b3829a1183e325dac197ec6738652 } from '../../../components/admin/PostRepurposeTranslateActions'
 import { default as default_d21d29688a73091dc95ff8d403d6b2fc } from '../../../components/admin/ContentBriefRunButton'
 import { default as default_efdc6f80600e6e1a4b5d8231a8777985 } from '../../../components/admin/AgentJobTimeline'
 import { TenantSelector as TenantSelector_d6d5f193a167989e2ee7d14202901e62 } from '@payloadcms/plugin-multi-tenant/rsc'
@@ -71,6 +72,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#codeConverterClient": codeConverterClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#CodeBlockBlockComponent": CodeBlockBlockComponent_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#FixedToolbarFeatureClient": FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "/components/admin/PostRepurposeTranslateActions#default": default_109b3829a1183e325dac197ec6738652,
   "/components/admin/ContentBriefRunButton#default": default_d21d29688a73091dc95ff8d403d6b2fc,
   "/components/admin/AgentJobTimeline#default": default_efdc6f80600e6e1a4b5d8231a8777985,
   "@payloadcms/plugin-multi-tenant/rsc#TenantSelector": TenantSelector_d6d5f193a167989e2ee7d14202901e62,

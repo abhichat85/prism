@@ -8,6 +8,13 @@ export const Posts = defineContentCollection({
     useAsTitle: 'title',
     defaultColumns: ['title', 'author', 'reviewStatus', '_status', 'publishedAt'],
     description: 'Blog articles with full SEO support.',
+    components: {
+      edit: {
+        beforeDocumentControls: [
+          '/components/admin/PostRepurposeTranslateActions',
+        ],
+      },
+    },
   },
   includeSeoFields: true,
   fields: [
