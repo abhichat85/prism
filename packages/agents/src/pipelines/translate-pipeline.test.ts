@@ -30,6 +30,7 @@ vi.mock('../agents/translator', () => ({
   },
 }));
 
+import { TranslatePipelinePayload } from '../queue/jobs';
 import { runTranslatePipeline } from './translate-pipeline';
 
 interface CreateCallArg {
@@ -92,6 +93,13 @@ describe('runTranslatePipeline', () => {
     const slugs = calls.map((c) => c[0].data.slug as string);
     expect(slugs).toContain('original-ja');
     expect(slugs).toContain('original-de');
+  });
+
+  it('preserves languages array through TranslatePipelinePayload Zod round-trip', () => {
+    const raw = { agentJobId: 'job-1', languages: ['es', 'fr'] };
+    const parsed = TranslatePipelinePayload.parse(raw);
+    expect(parsed.agentJobId).toBe('job-1');
+    expect(parsed.languages).toEqual(['es', 'fr']);
   });
 
   it('fails the job when no languages are configured', async () => {

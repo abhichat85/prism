@@ -92,7 +92,7 @@ export async function runTick(args: TickArgs): Promise<TickResult> {
   for (const job of await fetchOne(JOB_TYPES.TRANSLATE_PIPELINE, batchSize)) {
     try {
       const data = PAYLOAD_SCHEMAS[JOB_TYPES.TRANSLATE_PIPELINE].parse(job.data);
-      await handleTranslatePipeline({ payload: args.payload, data: data as never });
+      await handleTranslatePipeline({ payload: args.payload, data });
       await completeOne(JOB_TYPES.TRANSLATE_PIPELINE, job.id);
       counts.translatePipeline++;
     } catch (err) {

@@ -24,7 +24,7 @@ export async function handleRepurposePipeline(args: {
 
 export async function handleTranslatePipeline(args: {
   payload: Payload;
-  data: TranslatePipelinePayload & { languages?: string[] };
+  data: TranslatePipelinePayload;
 }): Promise<void> {
   await runTranslatePipeline({
     payload: args.payload,

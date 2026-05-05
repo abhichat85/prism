@@ -22,6 +22,7 @@ export type RepurposePipelinePayload = z.infer<typeof RepurposePipelinePayload>;
 
 export const TranslatePipelinePayload = z.object({
   agentJobId: z.string(),
+  languages: z.array(z.string()).optional(),
 });
 export type TranslatePipelinePayload = z.infer<typeof TranslatePipelinePayload>;
 
