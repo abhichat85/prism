@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { authenticateAgentRoute, isAuthorized } from '../../../_lib/auth';
+import { authenticateAgentRoute, isAuthorized, tenantMatches } from '../../../_lib/auth';
 
 export const runtime = 'nodejs';
 
@@ -18,6 +18,9 @@ export async function GET(
       id,
       depth: 1,
     });
+    if (!tenantMatches(auth, (job as { tenant?: unknown }).tenant)) {
+      return NextResponse.json({ error: 'not found' }, { status: 404 });
+    }
     return NextResponse.json(job);
   } catch {
     return NextResponse.json({ error: 'not found' }, { status: 404 });

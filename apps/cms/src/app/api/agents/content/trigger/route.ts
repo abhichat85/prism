@@ -1,7 +1,7 @@
 import { triggerContentPipeline } from '@prism/agents';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { authenticateAgentRoute, isAuthorized } from '../../../_lib/auth';
+import { authenticateAgentRoute, isAuthorized, tenantMatches } from '../../../_lib/auth';
 
 export const runtime = 'nodejs';
 
@@ -20,6 +20,20 @@ export async function POST(request: Request): Promise<NextResponse> {
       { error: 'invalid body', details: parsed.error.format() },
       { status: 400 },
     );
+  }
+
+  // Tenant scoping: ensure the brief belongs to the caller's tenant
+  try {
+    const brief = await ctx.payload.findByID({
+      collection: 'content-briefs',
+      id: parsed.data.briefId,
+      depth: 0,
+    });
+    if (!tenantMatches(ctx, (brief as { tenant?: unknown }).tenant)) {
+      return NextResponse.json({ error: 'not found' }, { status: 404 });
+    }
+  } catch {
+    return NextResponse.json({ error: 'not found' }, { status: 404 });
   }
 
   try {

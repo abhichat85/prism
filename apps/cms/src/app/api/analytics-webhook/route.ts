@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { authenticateAgentRoute, isAuthorized } from '../_lib/auth';
+import { authenticateAgentRoute, isAuthorized, tenantMatches } from '../_lib/auth';
 
 export const runtime = 'nodejs';
 
@@ -30,6 +30,20 @@ export async function POST(request: Request): Promise<NextResponse> {
   }
 
   const data = parsed.data;
+
+  // Tenant scoping: confirm post belongs to the caller's tenant
+  try {
+    const post = await ctx.payload.findByID({
+      collection: 'posts',
+      id: data.postId,
+      depth: 0,
+    });
+    if (!tenantMatches(ctx, (post as { tenant?: unknown }).tenant)) {
+      return NextResponse.json({ error: 'not found' }, { status: 404 });
+    }
+  } catch {
+    return NextResponse.json({ error: 'not found' }, { status: 404 });
+  }
 
   // Look up existing row (upsert keyed on post + source + measuredAt)
   const { docs } = await ctx.payload.find({
