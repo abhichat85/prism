@@ -7,6 +7,13 @@ export const ContentBriefs: CollectionConfig = {
     useAsTitle: 'title',
     defaultColumns: ['title', 'status', 'source', 'targetCollection', 'updatedAt'],
     description: 'AI content pipeline briefs — manual or strategy-suggested.',
+    components: {
+      edit: {
+        beforeDocumentControls: [
+          '/components/admin/ContentBriefRunButton',
+        ],
+      },
+    },
   },
   versions: { drafts: true, maxPerDoc: 25 },
   access: {
