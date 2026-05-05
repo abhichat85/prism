@@ -59,6 +59,27 @@ export function createWebhookDispatcher(
         body: payload,
         signal: AbortSignal.timeout(10_000),
       });
+
+      // Phase 3: Queue an embed-document job for semantic search indexing.
+      // The agents package isn't directly imported here to keep the collections
+      // package free of @prism/agents — instead we use a dynamic import and
+      // skip silently if it's unavailable (e.g. tests, or when
+      // AGENT_WORKER_MODE=disabled).
+      if (process.env.AGENT_WORKER_MODE !== 'disabled') {
+        try {
+          const { triggerEmbedJob } = await import('@prism/agents/queue/triggers');
+          await triggerEmbedJob({
+            docId: String(doc.id),
+            collection: collectionSlug,
+            tenantId: String(tenantId),
+          });
+        } catch (err) {
+          req.payload?.logger?.warn?.({
+            err,
+            msg: 'Failed to queue embed-document job (non-fatal)',
+          });
+        }
+      }
     } catch (err) {
       // Fire-and-forget — log but never throw
       console.error(
