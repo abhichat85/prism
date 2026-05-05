@@ -7,6 +7,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./auth/totp": "./src/auth/totp.ts",
     "./queue/triggers": "./src/queue/triggers.ts",
     "./email/resend-service": "./src/email/resend-service.ts"
   },
