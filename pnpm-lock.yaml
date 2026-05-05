@@ -69,6 +69,9 @@ importers:
       sharp:
         specifier: 0.34.2
         version: 0.34.2
+      swr:
+        specifier: ^2.2.0
+        version: 2.4.1(react@19.1.1)
     devDependencies:
       '@prism/core':
         specifier: workspace:*
