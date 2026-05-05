@@ -280,8 +280,133 @@ twice — once for the route, once via Payload's plugin loader.
 - **CI**: GitHub Actions runs install → biome check → typecheck → test → build with a Postgres 16 + pgvector service container
 - **Vercel**: deploys `apps/cms` from the `main` branch. Root Directory must be set to `apps/cms` with the "include outside files" toggle enabled (one-time dashboard config).
 
-## What's next
+## Phase 4 — Operations & Security
 
-**Phase 3** (complete): 10-agent AI engine, pgvector embeddings, pg-boss queue, strategy layer, analytics webhook.
+### Email (Resend)
 
-**Phase 4**: Distribution (auto-post to LinkedIn/Twitter), multi-chunk embeddings, A/B headline testing, dedicated analytics dashboard.
+- `packages/agents/src/email/resend-service.ts` — raw-fetch Resend adapter (`send`, `sendBatch` with 100-item chunking, HMAC-signed unsubscribe links)
+- `apps/cms/src/app/api/newsletters/[id]/send/route.ts` — POST sends newsletter to all active subscribers
+- `apps/cms/src/app/api/email/webhook/route.ts` — Resend bounce/complaint handler (auto-marks subscriber as `bounced`)
+- `apps/cms/src/app/api/email/unsubscribe/route.ts` — HMAC-verified one-click unsubscribe
+
+### Subscribers collection
+
+Tenant-scoped email subscribers with `status` (active/unsubscribed/bounced), `source`, `bounceType`, unique email per tenant.
+
+### TOTP 2FA
+
+- `packages/agents/src/auth/totp.ts` — Pure `node:crypto` TOTP (RFC 6238). Base32 encode/decode, timing-safe verify, recovery codes.
+- Routes: `/api/authors/totp/setup`, `/verify`, `/recovery`
+- Authors gain: `totpSecret`, `totpEnabled`, `totpRecoveryCodes`
+
+### Audit Events collection
+
+Immutable append-only log. Fields: `actor`, `actorType` (human/agent/system), `action`, `collection`, `docId`, `oldValue`/`newValue` (JSON diff), `ipAddress`, `userAgent`, `timestamp`. Admin read-only; create/update/delete denied to all.
+
+Hook: `createAuditLogger` auto-diffs field changes, detects publish transitions, identifies agent vs human actors.
+
+### Distributions collection
+
+Social media outputs linked to source posts. Fields: `platform` (linkedin/twitter/bluesky/mastodon), `content`, `status` (draft/scheduled/published/failed), `scheduledAt`, `publishedAt`, `externalId`, `externalUrl`.
+
+### Workflow notifications
+
+`review-notifier` hook detects `reviewStatus → in_review` and emails tenant editors via Resend. Non-blocking.
+
+### Health endpoint
+
+`GET /api/health` — checks database + CMS boot status. Returns `{ status: 'healthy'|'degraded', checks: {...}, timestamp, version }`. Returns 503 when degraded.
+
+### SSRF protection
+
+`packages/agents/src/strategy/url-validator.ts` — blocks RFC 1918, localhost, link-local, cloud metadata, IPv6 loopback/ULA, non-HTTP protocols.
+
+### Webhook retry queue
+
+`packages/agents/src/queue/webhook-delivery.ts` — exponential backoff (5s/20s/45s), max 3 attempts, HMAC-SHA256 signatures. Job type: `post-distribution`.
+
+## Phase 5 — AI Completeness & Distribution
+
+### Distribution agent
+
+`packages/agents/src/agents/distributor.ts` — LinkedIn UGC Posts API + Twitter v2 tweets (with thread support via `splitIntoTweets`). Called via `post-distribution` pg-boss job.
+
+### Multi-chunk embeddings
+
+- `packages/agents/src/embeddings/chunker.ts` — splits text into 512-token chunks with 128-token overlap (smart boundary: paragraph → sentence → word)
+- `packages/agents/src/embeddings/multi-chunk-indexer.ts` — replaces single-vector with per-chunk vectors + `chunk_index`
+- `packages/agents/src/embeddings/search-multi.ts` — `DISTINCT ON` deduplication for best-chunk-per-document search
+
+### Analytics dashboard
+
+- `apps/cms/src/app/api/analytics/summary/route.ts` — aggregates `ContentPerformance` into KPIs + top-10 posts
+- `apps/cms/src/components/admin/AnalyticsDashboard.tsx` — React client component with KPI cards, period selector, top-posts table
+
+### A/B headline testing
+
+Posts collection gains `headlineVariants` array (title, score, isWinner, impressions, clicks). Utilities: `shouldDeclareWinner` (statistical significance), `pickVariantForVisitor` (random split / serve winner).
+
+### Localization
+
+Posts collection gains `locale` (ISO 639-1 select, 10 languages) and `translatedFrom` (self-relationship). Translator agent writes these fields.
+
+### Semantic search API
+
+`GET /api/search?q=<query>&limit=<n>` — public endpoint (prk\_*/prag\_* auth). Calls `semanticSearchMulti`, enriches results with document metadata from Payload.
+
+## Phase 6 — Consumer Platform
+
+### `@prism/next`
+
+ISR + static generation helpers for Next.js consumer sites:
+
+- `static-params.ts` — `generatePrismStaticParams(client, collection)` for `generateStaticParams`
+- `revalidate-handler.ts` — HMAC-verified webhook handler for on-demand ISR
+- `revalidate.ts` — `triggerRevalidation(paths)` helper
+- `provider.tsx` — `PrismProvider` + `usePrismClient` context
+
+### `@prism/react`
+
+Framework-agnostic SWR-powered React hooks:
+
+- `usePosts(query)`, `usePost(slug)` — paginated list + single fetch
+- `useNewsletter(slug)`, `useTags(query)` — newsletter + taxonomy
+- `useSemanticSearch(query)` — real-time search with debounce
+- `PrismProvider` + `usePrismContext` for shared client config
+
+### `@prism/mcp`
+
+Model Context Protocol server for AI tool integration:
+
+- 6 tools: `list_posts`, `get_post`, `search_content`, `list_tags`, `get_analytics`, `create_brief`
+- JSON-RPC 2.0 handler with `tools/list` + `tools/call` methods
+- CLI entry point (`bin: prism-mcp`) for Claude Desktop / MCP-compatible agents
+
+### Subdomain routing
+
+Middleware at `apps/cms/src/middleware.ts` extracts tenant slug from hostname:
+- Pattern: `<slug>.<PRISM_BASE_DOMAIN>` (e.g. `einstein-labs.prism.app`)
+- Sets `x-prism-tenant-slug` header for downstream route handlers
+- Non-API routes pass through with tenant context; API routes still require key auth
+
+### Per-tenant theming
+
+`TenantThemeProvider` component injects CSS custom properties from tenant `brandColor`:
+- `--prism-brand`, `--prism-brand-light/lighter/dark/darker`
+- HSL channel vars (`--prism-brand-h/s/l`) for advanced compositing
+- Optional logo injection and tenant name meta tag
+
+### Rate limiting
+
+Sliding-window in-memory rate limiter (`apps/cms/src/app/api/_lib/rate-limiter.ts`):
+- Read keys: 100 req/min
+- Agent keys: 30 req/min
+- Standard headers: `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`
+- 429 response with `Retry-After` when exceeded
+- Periodic cleanup of stale entries (5-min interval)
+
+## Roadmap
+
+**Phases 1–6** (complete): Multi-tenant CMS, 6 content collections, 10-agent AI engine, pgvector embeddings, pg-boss queue, operations/security layer, consumer SDK packages, MCP server.
+
+**Phase 7** (planned): Redis-backed rate limiting, multi-region deployment, billing integration, custom domain SSL, advanced A/B test analytics, webhook management UI.
