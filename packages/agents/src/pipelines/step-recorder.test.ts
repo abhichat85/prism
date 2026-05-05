@@ -80,6 +80,61 @@ describe('runStep', () => {
     expect(lastCall[0].data.steps[0].tokensOut).toBe(20);
   });
 
+  it('handles same-agent multi-run via startedAt disambiguation', async () => {
+    // Simulate a steps[] that grows across runs, like the real Payload would.
+    let currentSteps: unknown[] = [];
+    const findByID = vi.fn().mockImplementation(async () => ({
+      id: 'job-1',
+      steps: currentSteps,
+    }));
+    const update = vi.fn().mockImplementation(async ({ data }: { data: { steps: unknown[] } }) => {
+      currentSteps = data.steps;
+      return { id: 'job-1' };
+    });
+    const payload = { findByID, update } as never;
+
+    // First runStep
+    await runStep({
+      payload,
+      jobId: 'job-1',
+      agent: 'repurposer',
+      run: async () => ({
+        output: { a: 1 },
+        preview: 'first',
+        tokensIn: 1,
+        tokensOut: 1,
+        model: 'm1',
+      }),
+    });
+
+    // Tiny delay to ensure distinct startedAt
+    await new Promise((r) => setTimeout(r, 5));
+
+    // Second runStep with same agent
+    await runStep({
+      payload,
+      jobId: 'job-1',
+      agent: 'repurposer',
+      run: async () => ({
+        output: { a: 2 },
+        preview: 'second',
+        tokensIn: 2,
+        tokensOut: 2,
+        model: 'm2',
+      }),
+    });
+
+    const finalSteps = currentSteps as Array<{
+      agent: string;
+      status: string;
+      startedAt?: string;
+    }>;
+    expect(finalSteps).toHaveLength(2);
+    expect(finalSteps[0]?.status).toBe('done');
+    expect(finalSteps[1]?.status).toBe('done');
+    expect(finalSteps[0]?.startedAt).not.toBe(finalSteps[1]?.startedAt);
+  });
+
   it('records running → failed lifecycle on error', async () => {
     const { payload, update } = fakePayload([]);
     await expect(

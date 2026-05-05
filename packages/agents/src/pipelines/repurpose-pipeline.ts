@@ -105,11 +105,13 @@ export async function runRepurposePipeline(args: RunArgs): Promise<RepurposePipe
 
     const newsletterId = (created as { id: string | number }).id;
 
-    // Persist LinkedIn + Twitter outputs as a JSON-encoded recap step
+    // Persist LinkedIn + Twitter outputs as a JSON-encoded recap step.
+    // Use a distinct step key so it doesn't collide with the primary
+    // repurposer step in the timeline.
     await runStep({
       payload,
       jobId: String(agentJobId),
-      agent: 'repurposer',
+      agent: 'repurposer-recap',
       run: async () => ({
         output: {
           linkedinPost: out.output.linkedinPost,

@@ -32,7 +32,13 @@ export async function recordStep(args: RecordArgs): Promise<void> {
   let newSteps: AgentJobStep[];
 
   if (args.replace) {
-    const idx = existing.findIndex((s) => s.agent === args.step.agent);
+    // Match on (agent, startedAt) so the same agent re-running multiple times
+    // updates its own running record rather than overwriting an earlier one.
+    const idx = existing.findIndex(
+      (s) =>
+        s.agent === args.step.agent &&
+        (args.step.startedAt ? s.startedAt === args.step.startedAt : true),
+    );
     if (idx >= 0) {
       newSteps = [...existing];
       const current = existing[idx];
@@ -57,7 +63,8 @@ export async function recordStep(args: RecordArgs): Promise<void> {
 interface RunStepArgs<O> {
   payload: Payload;
   jobId: string;
-  agent: AgentName;
+  // Accepts canonical AgentName or a custom step key (e.g. 'repurposer-recap')
+  agent: AgentName | (string & {});
   run: () => Promise<AgentResult<O>>;
 }
 
