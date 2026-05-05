@@ -12,6 +12,13 @@ export const AgentJobs: CollectionConfig = {
     useAsTitle: 'id',
     defaultColumns: ['pipeline', 'status', 'startedAt', 'completedAt'],
     description: 'Audit trail for every agent pipeline run.',
+    components: {
+      edit: {
+        beforeDocumentControls: [
+          '/components/admin/AgentJobTimeline',
+        ],
+      },
+    },
   },
   access: {
     read: tenantScopedRead,
