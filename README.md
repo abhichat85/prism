@@ -20,7 +20,13 @@ blog from a single Payload v3 CMS with a multi-agent AI pipeline.
 - Rich text editor with code blocks, callouts, tables
 - SDK extended with typed resource accessors for all collections
 
-📅 **Phase 3 — AI Engine** (10-agent multi-layer pipeline) — see spec
+✅ **Phase 3 — AI Engine** (complete)
+- 10-agent multi-layer pipeline (Research → Writer → Editor → Brand Voice → Fact-Check → SEO → Headline → Image; Repurposer; Translator)
+- pgvector-backed semantic search and internal linking
+- pg-boss job queue with daemon + Vercel-cron `tick` modes
+- Strategy Agent surfaces ContentBrief suggestions from competitor analysis
+- Generic analytics webhook + per-post performance tracking
+- Multi-provider LLM routing (Anthropic, OpenAI, Ollama, Google, Mistral, any OpenAI-compatible)
 
 ## Repository layout
 
@@ -99,6 +105,7 @@ Per-package: `pnpm --filter @prism/<name> <task>`.
 |---------|-------------|--------|
 | `@prism/cms`         | Admin app (Payload v3 + Next.js 15) | Internal |
 | `@prism/collections` | Tenants, Authors, Tags, Media collection configs | Internal |
+| `@prism/agents`      | Multi-agent AI engine, embeddings, queue, pipelines | Internal |
 | `@prism/core`        | Framework-agnostic typed REST client | Publishable |
 | `@prism/types`       | Auto-generated TS types from Payload schema | Publishable |
 | `@prism/test`        | Mock client for downstream consumers | Publishable |
