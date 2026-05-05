@@ -7,7 +7,8 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./queue/triggers": "./src/queue/triggers.ts"
+    "./queue/triggers": "./src/queue/triggers.ts",
+    "./email/resend-service": "./src/email/resend-service.ts"
   },
   "scripts": {
     "lint": "biome check src",
