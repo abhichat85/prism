@@ -187,7 +187,7 @@ describe('runContentPipeline', () => {
     expect(result.resultId).toBe('posts-new');
     expect(result.resultCollection).toBe('posts');
 
-    const createCalls = create.mock.calls as Array<[CreateCallArg]>;
+    const createCalls = create.mock.calls as unknown as Array<[CreateCallArg]>;
     const createCall = createCalls.find((c) => c[0].collection === 'posts');
     expect(createCall).toBeDefined();
     const createData = createCall?.[0].data;
@@ -197,7 +197,7 @@ describe('runContentPipeline', () => {
     expect(createData?.reviewStatus).toBe('in_review');
     expect(createData?._status).toBe('draft');
 
-    const updateCalls = update.mock.calls as Array<[UpdateCallArg]>;
+    const updateCalls = update.mock.calls as unknown as Array<[UpdateCallArg]>;
     const briefUpdate = updateCalls.find(
       (c) => c[0].collection === 'content-briefs' && c[0].data.status === 'completed',
     );
@@ -237,7 +237,7 @@ describe('runContentPipeline', () => {
       },
     );
     await runContentPipeline({ payload, agentJobId: 'job-1' });
-    const createCalls = create.mock.calls as Array<[CreateCallArg]>;
+    const createCalls = create.mock.calls as unknown as Array<[CreateCallArg]>;
     const createCall = createCalls.find((c) => c[0].collection === 'posts');
     expect(createCall?.[0].data.reviewStatus).toBe('approved');
     expect(createCall?.[0].data._status).toBe('published');
