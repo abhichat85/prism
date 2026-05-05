@@ -6,6 +6,7 @@ export { startWorker } from './queue/worker';
 export type { StartWorkerOptions } from './queue/worker';
 export { runTick } from './queue/tick';
 export { JOB_TYPES } from './queue/jobs';
+export { createQueueClient } from './queue/client';
 
 // Triggers
 export {
