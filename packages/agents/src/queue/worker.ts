@@ -101,4 +101,9 @@ export async function startWorker(payload: Payload, opts: StartWorkerOptions = {
       await runStrategyScan({ payload, tenantId: data.tenantId });
     }
   });
+
+  // Register per-tenant schedules
+  await import('./schedules').then(({ registerSchedules }) =>
+    registerSchedules({ payload, connectionString }),
+  );
 }

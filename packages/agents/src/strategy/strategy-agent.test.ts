@@ -52,10 +52,10 @@ describe('runStrategyScan', () => {
     const result = await runStrategyScan({ payload, tenantId: 'ten-1' });
     expect(result.briefsCreated).toBe(2);
     expect(create).toHaveBeenCalledTimes(2);
-    const firstCall = create.mock.calls[0][0];
-    expect(firstCall.collection).toBe('content-briefs');
-    expect(firstCall.data.source).toBe('strategy_agent');
-    expect(firstCall.data.status).toBe('suggested');
+    const firstCall = create.mock.calls[0]?.[0];
+    expect(firstCall?.collection).toBe('content-briefs');
+    expect(firstCall?.data.source).toBe('strategy_agent');
+    expect(firstCall?.data.status).toBe('suggested');
   });
 
   it('skips topics that are not gaps', async () => {
