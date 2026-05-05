@@ -84,6 +84,9 @@ export interface Config {
     docs: Doc;
     snippets: Snippet;
     pages: Page;
+    'content-briefs': ContentBrief;
+    'agent-jobs': AgentJob;
+    'content-performance': ContentPerformance;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -101,6 +104,9 @@ export interface Config {
     docs: DocsSelect<false> | DocsSelect<true>;
     snippets: SnippetsSelect<false> | SnippetsSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    'content-briefs': ContentBriefsSelect<false> | ContentBriefsSelect<true>;
+    'agent-jobs': AgentJobsSelect<false> | AgentJobsSelect<true>;
+    'content-performance': ContentPerformanceSelect<false> | ContentPerformanceSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -226,6 +232,38 @@ export interface Tenant {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Languages the Translator agent produces sibling docs in.
+   */
+  translationLanguages?:
+    | {
+        /**
+         * ISO 639-1 code (e.g. "es", "fr").
+         */
+        language: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Per-tenant agent model overrides. Schema: { agentName: { provider, model, baseURL?, apiKey? } }. Empty = falls back to env vars then defaults.
+   */
+  agentConfig?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Opt in to daily Strategy Agent scans of competitor URLs.
+   */
+  dailyStrategyScan?: boolean | null;
+  /**
+   * Cron expression for the daily strategy scan (default 06:00 UTC).
+   */
+  strategyScanCron?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -815,6 +853,133 @@ export interface Page {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * AI content pipeline briefs — manual or strategy-suggested.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-briefs".
+ */
+export interface ContentBrief {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  title: string;
+  topic: string;
+  targetCollection: 'posts' | 'newsletters' | 'case-studies' | 'docs';
+  /**
+   * SEO target keywords.
+   */
+  keywords?:
+    | {
+        keyword: string;
+        id?: string | null;
+      }[]
+    | null;
+  targetAudience?: string | null;
+  tone?: ('professional' | 'conversational' | 'technical' | 'storytelling') | null;
+  outline?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  status: 'suggested' | 'approved' | 'dismissed' | 'in_progress' | 'completed' | 'failed';
+  source?: ('manual' | 'strategy_agent') | null;
+  agentJob?: (number | null) | AgentJob;
+  /**
+   * Strategy agent attaches gap score and competitor refs.
+   */
+  performanceContext?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Audit trail for every agent pipeline run.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agent-jobs".
+ */
+export interface AgentJob {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * Set for content pipelines; null for repurpose/translate.
+   */
+  contentBrief?: (number | null) | ContentBrief;
+  /**
+   * Set for repurpose/translate pipelines.
+   */
+  sourcePost?: (number | null) | Post;
+  pipeline: 'content' | 'repurpose' | 'translate';
+  status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+  steps?:
+    | {
+        agent: string;
+        status: 'pending' | 'running' | 'done' | 'failed' | 'skipped';
+        startedAt?: string | null;
+        completedAt?: string | null;
+        outputPreview?: string | null;
+        error?: string | null;
+        model?: string | null;
+        tokensIn?: number | null;
+        tokensOut?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  resultId?: string | null;
+  resultCollection?: string | null;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  errorMessage?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Analytics data received from external tools per post.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-performance".
+ */
+export interface ContentPerformance {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  post: number | Post;
+  /**
+   * Analytics tool name (e.g. plausible, ga4).
+   */
+  source: string;
+  pageViews?: number | null;
+  uniqueVisitors?: number | null;
+  /**
+   * Seconds.
+   */
+  avgTimeOnPage?: number | null;
+  /**
+   * 0–100.
+   */
+  bounceRate?: number | null;
+  conversions?: number | null;
+  measuredAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -877,6 +1042,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'pages';
         value: number | Page;
+      } | null)
+    | ({
+        relationTo: 'content-briefs';
+        value: number | ContentBrief;
+      } | null)
+    | ({
+        relationTo: 'agent-jobs';
+        value: number | AgentJob;
+      } | null)
+    | ({
+        relationTo: 'content-performance';
+        value: number | ContentPerformance;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -950,6 +1127,15 @@ export interface TenantsSelect<T extends boolean = true> {
         origin?: T;
         id?: T;
       };
+  translationLanguages?:
+    | T
+    | {
+        language?: T;
+        id?: T;
+      };
+  agentConfig?: T;
+  dailyStrategyScan?: T;
+  strategyScanCron?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1268,6 +1454,81 @@ export interface PagesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-briefs_select".
+ */
+export interface ContentBriefsSelect<T extends boolean = true> {
+  tenant?: T;
+  title?: T;
+  topic?: T;
+  targetCollection?: T;
+  keywords?:
+    | T
+    | {
+        keyword?: T;
+        id?: T;
+      };
+  targetAudience?: T;
+  tone?: T;
+  outline?: T;
+  status?: T;
+  source?: T;
+  agentJob?: T;
+  performanceContext?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agent-jobs_select".
+ */
+export interface AgentJobsSelect<T extends boolean = true> {
+  tenant?: T;
+  contentBrief?: T;
+  sourcePost?: T;
+  pipeline?: T;
+  status?: T;
+  steps?:
+    | T
+    | {
+        agent?: T;
+        status?: T;
+        startedAt?: T;
+        completedAt?: T;
+        outputPreview?: T;
+        error?: T;
+        model?: T;
+        tokensIn?: T;
+        tokensOut?: T;
+        id?: T;
+      };
+  resultId?: T;
+  resultCollection?: T;
+  startedAt?: T;
+  completedAt?: T;
+  errorMessage?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "content-performance_select".
+ */
+export interface ContentPerformanceSelect<T extends boolean = true> {
+  tenant?: T;
+  post?: T;
+  source?: T;
+  pageViews?: T;
+  uniqueVisitors?: T;
+  avgTimeOnPage?: T;
+  bounceRate?: T;
+  conversions?: T;
+  measuredAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
