@@ -1,6 +1,9 @@
 import { PrismApiError, PrismAuthError, PrismNetworkError } from './errors';
 import type {
+  AgentJob,
   CaseStudy,
+  ContentBrief,
+  ContentPerformance,
   Doc,
   ListQuery,
   ListResult,
@@ -16,8 +19,7 @@ const DEFAULT_RETRY: RetryOptions = { maxAttempts: 3, baseDelayMs: 200 };
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-const isRetryableStatus = (status: number) =>
-  status >= 500 || status === 408 || status === 429;
+const isRetryableStatus = (status: number) => status >= 500 || status === 408 || status === 429;
 
 const buildSearchParams = (query: ListQuery | undefined): string => {
   if (!query) return '';
@@ -78,11 +80,7 @@ export const createPrismClient = (options: PrismClientOptions) => {
           continue;
         }
 
-        throw new PrismApiError(
-          `PRISM request failed: ${res.status}`,
-          res.status,
-          body,
-        );
+        throw new PrismApiError(`PRISM request failed: ${res.status}`, res.status, body);
       } catch (err) {
         if (err instanceof PrismApiError) throw err;
         lastError = err;
@@ -106,8 +104,7 @@ export const createPrismClient = (options: PrismClientOptions) => {
         );
         return result.docs[0] ?? null;
       },
-      byId: (id: string) =>
-        request<Post>(`/api/posts/${encodeURIComponent(id)}`),
+      byId: (id: string) => request<Post>(`/api/posts/${encodeURIComponent(id)}`),
     },
 
     newsletters: {
@@ -119,8 +116,7 @@ export const createPrismClient = (options: PrismClientOptions) => {
         );
         return result.docs[0] ?? null;
       },
-      byId: (id: string) =>
-        request<Newsletter>(`/api/newsletters/${encodeURIComponent(id)}`),
+      byId: (id: string) => request<Newsletter>(`/api/newsletters/${encodeURIComponent(id)}`),
     },
 
     caseStudies: {
@@ -132,21 +128,18 @@ export const createPrismClient = (options: PrismClientOptions) => {
         );
         return result.docs[0] ?? null;
       },
-      byId: (id: string) =>
-        request<CaseStudy>(`/api/case-studies/${encodeURIComponent(id)}`),
+      byId: (id: string) => request<CaseStudy>(`/api/case-studies/${encodeURIComponent(id)}`),
     },
 
     docs: {
-      list: (query?: ListQuery) =>
-        request<ListResult<Doc>>(`/api/docs${buildSearchParams(query)}`),
+      list: (query?: ListQuery) => request<ListResult<Doc>>(`/api/docs${buildSearchParams(query)}`),
       bySlug: async (slug: string) => {
         const result = await request<ListResult<Doc>>(
           `/api/docs${buildSearchParams({ where: { slug: { equals: slug } }, limit: 1 })}`,
         );
         return result.docs[0] ?? null;
       },
-      byId: (id: string) =>
-        request<Doc>(`/api/docs/${encodeURIComponent(id)}`),
+      byId: (id: string) => request<Doc>(`/api/docs/${encodeURIComponent(id)}`),
     },
 
     snippets: {
@@ -158,8 +151,7 @@ export const createPrismClient = (options: PrismClientOptions) => {
         );
         return result.docs[0] ?? null;
       },
-      byId: (id: string) =>
-        request<Snippet>(`/api/snippets/${encodeURIComponent(id)}`),
+      byId: (id: string) => request<Snippet>(`/api/snippets/${encodeURIComponent(id)}`),
     },
 
     pages: {
@@ -171,8 +163,7 @@ export const createPrismClient = (options: PrismClientOptions) => {
         );
         return result.docs[0] ?? null;
       },
-      byId: (id: string) =>
-        request<Page>(`/api/pages/${encodeURIComponent(id)}`),
+      byId: (id: string) => request<Page>(`/api/pages/${encodeURIComponent(id)}`),
     },
 
     tags: {
@@ -188,6 +179,63 @@ export const createPrismClient = (options: PrismClientOptions) => {
     tenants: {
       list: (query?: ListQuery) =>
         request<ListResult<unknown>>(`/api/tenants${buildSearchParams(query)}`),
+    },
+
+    contentBriefs: {
+      list: (query?: ListQuery) =>
+        request<ListResult<ContentBrief>>(`/api/content-briefs${buildSearchParams(query)}`),
+      bySlug: async (slug: string) => {
+        const result = await request<ListResult<ContentBrief>>(
+          `/api/content-briefs${buildSearchParams({ where: { slug: { equals: slug } }, limit: 1 })}`,
+        );
+        return result.docs[0] ?? null;
+      },
+      byId: (id: string) => request<ContentBrief>(`/api/content-briefs/${encodeURIComponent(id)}`),
+    },
+
+    agents: {
+      triggerContent: (briefId: string) =>
+        request<{ jobId: string }>('/api/agents/content/trigger', {
+          method: 'POST',
+          body: JSON.stringify({ briefId }),
+        }),
+      triggerRepurpose: (postId: string) =>
+        request<{ jobId: string }>('/api/agents/repurpose/trigger', {
+          method: 'POST',
+          body: JSON.stringify({ postId }),
+        }),
+      triggerTranslate: (postId: string, languages?: string[]) =>
+        request<{ jobId: string }>('/api/agents/translate/trigger', {
+          method: 'POST',
+          body: JSON.stringify({ postId, languages }),
+        }),
+      job: (id: string) => request<AgentJob>(`/api/agents/jobs/${encodeURIComponent(id)}`),
+      triggerStrategy: (tenantId?: string) =>
+        request<{ jobId: string }>('/api/agents/strategy/scan', {
+          method: 'POST',
+          body: JSON.stringify(tenantId ? { tenantId } : {}),
+        }),
+    },
+
+    contentPerformance: {
+      list: (query?: ListQuery) =>
+        request<ListResult<ContentPerformance>>(
+          `/api/content-performance${buildSearchParams(query)}`,
+        ),
+      sendWebhook: (data: {
+        postId: string | number;
+        measuredAt: string;
+        source?: string;
+        pageViews?: number;
+        uniqueVisitors?: number;
+        avgTimeOnPage?: number;
+        bounceRate?: number;
+        conversions?: number;
+      }) =>
+        request<{ ok: true }>('/api/analytics-webhook', {
+          method: 'POST',
+          body: JSON.stringify(data),
+        }),
     },
 
     raw: <T>(path: string, init?: RequestInit) => request<T>(path, init),
