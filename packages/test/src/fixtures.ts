@@ -115,3 +115,65 @@ export const mockPage = {
   createdAt: '2026-05-04T10:00:00.000Z',
   updatedAt: '2026-05-04T12:00:00.000Z',
 };
+
+export const mockContentBrief = {
+  id: 'brief-1',
+  title: 'AI in B2B SaaS',
+  topic: 'How AI is transforming B2B SaaS workflows',
+  targetCollection: 'posts' as const,
+  keywords: [{ keyword: 'ai' }, { keyword: 'saas' }],
+  targetAudience: 'B2B SaaS founders',
+  tone: 'professional' as const,
+  status: 'approved' as const,
+  source: 'manual' as const,
+  tenant: 'tenant-1',
+  createdAt: '2026-05-05T10:00:00.000Z',
+  updatedAt: '2026-05-05T10:00:00.000Z',
+};
+
+export const mockAgentJob = {
+  id: 'job-1',
+  contentBrief: 'brief-1',
+  pipeline: 'content' as const,
+  status: 'completed' as const,
+  steps: [
+    {
+      agent: 'research',
+      status: 'done' as const,
+      model: 'anthropic/claude-haiku-4-5',
+      tokensIn: 50,
+      tokensOut: 200,
+    },
+    {
+      agent: 'writer',
+      status: 'done' as const,
+      model: 'anthropic/claude-sonnet-4-6',
+      tokensIn: 100,
+      tokensOut: 800,
+    },
+    { agent: 'editor', status: 'done' as const },
+    { agent: 'brandVoice', status: 'done' as const },
+    { agent: 'factCheck', status: 'done' as const },
+    { agent: 'seo', status: 'done' as const },
+    { agent: 'headline', status: 'done' as const },
+    { agent: 'image', status: 'done' as const },
+  ],
+  resultId: 'post-new-1',
+  resultCollection: 'posts',
+  startedAt: '2026-05-05T10:01:00.000Z',
+  completedAt: '2026-05-05T10:05:00.000Z',
+  tenant: 'tenant-1',
+};
+
+export const mockContentPerformance = {
+  id: 'perf-1',
+  post: 'post-1',
+  source: 'plausible',
+  pageViews: 1200,
+  uniqueVisitors: 800,
+  avgTimeOnPage: 120,
+  bounceRate: 38.5,
+  conversions: 12,
+  measuredAt: '2026-05-05T00:00:00.000Z',
+  tenant: 'tenant-1',
+};
