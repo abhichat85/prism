@@ -93,8 +93,12 @@ export async function startWorker(payload: Payload, opts: StartWorkerOptions = {
     },
   );
 
-  // 5. Strategy scan — placeholder; real implementation in Task 39
-  await work(JOB_TYPES.STRATEGY_SCAN, async (_job) => {
-    payload.logger?.info?.('strategy-scan stub — implemented in Task 39');
+  // 5. Strategy scan
+  await work(JOB_TYPES.STRATEGY_SCAN, async (job) => {
+    const { runStrategyScan } = await import('../strategy/strategy-agent');
+    for (const j of toJobs(job)) {
+      const data = PAYLOAD_SCHEMAS[JOB_TYPES.STRATEGY_SCAN].parse(j.data);
+      await runStrategyScan({ payload, tenantId: data.tenantId });
+    }
   });
 }

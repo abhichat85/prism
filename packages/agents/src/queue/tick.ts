@@ -114,6 +114,20 @@ export async function runTick(args: TickArgs): Promise<TickResult> {
     }
   }
 
+  // 5. Strategy scan
+  for (const job of await fetchOne(JOB_TYPES.STRATEGY_SCAN, batchSize)) {
+    try {
+      const { runStrategyScan } = await import('../strategy/strategy-agent');
+      const data = PAYLOAD_SCHEMAS[JOB_TYPES.STRATEGY_SCAN].parse(job.data);
+      await runStrategyScan({ payload: args.payload, tenantId: data.tenantId });
+      await completeOne(JOB_TYPES.STRATEGY_SCAN, job.id);
+      counts.strategyScan++;
+    } catch (err) {
+      await failOne(JOB_TYPES.STRATEGY_SCAN, job.id, err);
+      counts.failed++;
+    }
+  }
+
   counts.total =
     counts.contentPipeline +
     counts.repurposePipeline +
