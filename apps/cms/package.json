@@ -20,6 +20,7 @@
     "@payloadcms/plugin-multi-tenant": "3.84.1",
     "@payloadcms/richtext-lexical": "3.84.1",
     "@payloadcms/storage-s3": "3.84.1",
+    "@prism/agents": "workspace:*",
     "@prism/collections": "workspace:*",
     "next": "15.4.11",
     "payload": "3.84.1",
