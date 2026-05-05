@@ -57,3 +57,15 @@ export async function authenticateAgentRoute(): Promise<AuthContext> {
 export function isAuthorized(ctx: AuthContext): boolean {
   return Boolean(ctx.agentTenantId || ctx.user);
 }
+
+export function tenantMatches(ctx: AuthContext, docTenant: unknown): boolean {
+  // Admins bypass
+  if (ctx.user && ctx.user.role === 'admin') return true;
+  // Otherwise must match agent tenant
+  if (!ctx.agentTenantId) return false;
+  const tid =
+    typeof docTenant === 'object' && docTenant !== null
+      ? String((docTenant as { id?: unknown }).id ?? docTenant)
+      : String(docTenant ?? '');
+  return tid === ctx.agentTenantId;
+}
