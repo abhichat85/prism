@@ -173,6 +173,19 @@ importers:
         specifier: 2.1.4
         version: 2.1.4(@types/node@20.16.10)(happy-dom@20.9.0)(msw@2.6.0(@types/node@20.16.10)(typescript@5.5.4))(sass@1.77.4)
 
+  packages/mcp:
+    dependencies:
+      '@prism/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@prism/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      vitest:
+        specifier: 2.1.4
+        version: 2.1.4(@types/node@20.16.10)(happy-dom@20.9.0)(msw@2.6.0(@types/node@20.16.10)(typescript@5.5.4))(sass@1.77.4)
+
   packages/next:
     dependencies:
       '@prism/core':
