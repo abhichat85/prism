@@ -181,3 +181,58 @@ describe('Phase 2 resource accessors', () => {
     expect(result.docs).toHaveLength(0);
   });
 });
+
+describe('Phase 3 — agents and content briefs', () => {
+  it('triggers content pipeline', async () => {
+    server.use(
+      http.post('https://cms.test/api/agents/content/trigger', async ({ request }) => {
+        const body = (await request.json()) as { briefId: string };
+        expect(body.briefId).toBe('brief-1');
+        return HttpResponse.json({ jobId: 'job-1' }, { status: 202 });
+      }),
+    );
+    const client = createPrismClient({ baseUrl: 'https://cms.test', apiKey: 'prk_test' });
+    const result = await client.agents.triggerContent('brief-1');
+    expect(result.jobId).toBe('job-1');
+  });
+
+  it('polls a job by id', async () => {
+    server.use(
+      http.get('https://cms.test/api/agents/jobs/job-1', () =>
+        HttpResponse.json({ id: 'job-1', pipeline: 'content', status: 'running', steps: [] }),
+      ),
+    );
+    const client = createPrismClient({ baseUrl: 'https://cms.test', apiKey: 'prk_test' });
+    const job = await client.agents.job('job-1');
+    expect(job.status).toBe('running');
+  });
+
+  it('lists content briefs', async () => {
+    server.use(
+      http.get('https://cms.test/api/content-briefs', () =>
+        HttpResponse.json({ docs: [], totalDocs: 0, page: 1, totalPages: 0 }),
+      ),
+    );
+    const client = createPrismClient({ baseUrl: 'https://cms.test', apiKey: 'prk_test' });
+    const result = await client.contentBriefs.list();
+    expect(result.docs).toHaveLength(0);
+  });
+
+  it('sends an analytics webhook', async () => {
+    server.use(
+      http.post('https://cms.test/api/analytics-webhook', async ({ request }) => {
+        const body = (await request.json()) as { postId: string; pageViews: number };
+        expect(body.postId).toBe('p1');
+        expect(body.pageViews).toBe(100);
+        return HttpResponse.json({ ok: true });
+      }),
+    );
+    const client = createPrismClient({ baseUrl: 'https://cms.test', apiKey: 'prk_test' });
+    const result = await client.contentPerformance.sendWebhook({
+      postId: 'p1',
+      measuredAt: '2026-05-05T00:00:00Z',
+      pageViews: 100,
+    });
+    expect(result.ok).toBe(true);
+  });
+});
