@@ -81,4 +81,25 @@ describe('createMockPrismClient', () => {
     const client = createMockPrismClient({ newsletters: [] });
     await expect(client.newsletters.byId('missing')).rejects.toThrow('Mock: newsletters id missing not found');
   });
+
+  it('returns mocked content briefs', async () => {
+    const { mockContentBrief } = await import('./fixtures');
+    const client = createMockPrismClient({ contentBriefs: [mockContentBrief] });
+    const result = await client.contentBriefs.list();
+    expect(result.docs).toHaveLength(1);
+  });
+
+  it('mocks agents.triggerContent and counts calls', async () => {
+    const client = createMockPrismClient();
+    const r = await client.agents.triggerContent('brief-1');
+    expect(r.jobId).toContain('brief-1');
+    expect(client.__callCount('agents.triggerContent')).toBe(1);
+  });
+
+  it('mocks agents.job lookup by id', async () => {
+    const { mockAgentJob } = await import('./fixtures');
+    const client = createMockPrismClient({ agentJobs: [mockAgentJob] });
+    const job = await client.agents.job(mockAgentJob.id);
+    expect(job).toEqual(mockAgentJob);
+  });
 });

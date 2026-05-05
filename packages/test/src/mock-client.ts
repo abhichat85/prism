@@ -8,6 +8,9 @@ interface SeedData {
   tags?: Array<{ id: string; [k: string]: unknown }>;
   media?: Array<{ id: string; [k: string]: unknown }>;
   tenants?: Array<{ id: string; [k: string]: unknown }>;
+  contentBriefs?: Array<{ id: string; [k: string]: unknown }>;
+  agentJobs?: Array<{ id: string; [k: string]: unknown }>;
+  contentPerformance?: Array<{ id: string; [k: string]: unknown }>;
 }
 
 const buildList = <T>(docs: T[]) => ({
@@ -73,6 +76,59 @@ export const createMockPrismClient = (seed: SeedData = {}) => {
         return buildList(seed.tenants ?? []);
       },
     },
+    contentBriefs: {
+      list: async () => {
+        incrementCount('contentBriefs.list');
+        return buildList(seed.contentBriefs ?? []);
+      },
+      bySlug: async (_slug: string) => {
+        incrementCount('contentBriefs.bySlug');
+        return null;
+      },
+      byId: async (id: string) => {
+        incrementCount('contentBriefs.byId');
+        const found = (seed.contentBriefs ?? []).find((b) => b.id === id);
+        if (!found) throw new Error(`Mock: contentBriefs id ${id} not found`);
+        return found;
+      },
+    },
+
+    agents: {
+      triggerContent: async (briefId: string) => {
+        incrementCount('agents.triggerContent');
+        return { jobId: `mock-job-content-${briefId}` };
+      },
+      triggerRepurpose: async (postId: string) => {
+        incrementCount('agents.triggerRepurpose');
+        return { jobId: `mock-job-repurpose-${postId}` };
+      },
+      triggerTranslate: async (postId: string, _languages?: string[]) => {
+        incrementCount('agents.triggerTranslate');
+        return { jobId: `mock-job-translate-${postId}` };
+      },
+      job: async (id: string) => {
+        incrementCount('agents.job');
+        const found = (seed.agentJobs ?? []).find((j) => j.id === id);
+        if (!found) throw new Error(`Mock: agentJob id ${id} not found`);
+        return found;
+      },
+      triggerStrategy: async (tenantId?: string) => {
+        incrementCount('agents.triggerStrategy');
+        return { jobId: `mock-job-strategy-${tenantId ?? 'default'}` };
+      },
+    },
+
+    contentPerformance: {
+      list: async () => {
+        incrementCount('contentPerformance.list');
+        return buildList(seed.contentPerformance ?? []);
+      },
+      sendWebhook: async (_data: unknown) => {
+        incrementCount('contentPerformance.sendWebhook');
+        return { ok: true } as const;
+      },
+    },
+
     raw: async <T>() => {
       incrementCount('raw');
       return {} as T;
