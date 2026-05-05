@@ -95,5 +95,44 @@ export const Authors: CollectionConfig = {
         { name: 'website', type: 'text' },
       ],
     },
+    // --- Phase 4: TOTP 2FA ---
+    {
+      name: 'totpSecret',
+      type: 'text',
+      admin: { hidden: true },
+    },
+    {
+      name: 'totpEnabled',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'Whether 2FA is enabled for this account.',
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'totpRecoveryCodes',
+      type: 'json',
+      admin: { hidden: true },
+    },
+    // --- Phase 4: Notifications ---
+    {
+      name: 'notifyOnReviewReady',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: {
+        description: 'Email me when content enters review.',
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'notifyOnPublished',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'Email me when content is published.',
+        position: 'sidebar',
+      },
+    },
   ],
 };
