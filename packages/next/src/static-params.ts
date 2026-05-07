@@ -21,8 +21,16 @@ export async function generateStaticParams(
   let page = 1;
   let hasMore = true;
 
+  // biome-ignore lint/complexity/noBannedTypes: Function is the right type here for a generic .list() call
+  type ListAccessor = { list: (q: { page: number; limit: number; depth: number }) => Promise<{ docs: Array<{ slug?: string }>; hasNextPage?: boolean; totalPages: number }> };
+  const accessors = client as unknown as Record<string, ListAccessor>;
+
   while (hasMore && slugs.length < limit) {
-    const result = await (client as Record<string, { list: Function }>)[collectionAccessor(collection)].list({
+    const accessor = accessors[collectionAccessor(collection)];
+    if (!accessor) {
+      throw new Error(`Unknown collection: ${collection}`);
+    }
+    const result = await accessor.list({
       page,
       limit: 100,
       depth: 0,
