@@ -6,6 +6,6 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src/**/*", "next-env.d.ts", ".next/types/**/*.ts"],
+  "include": ["src/**/*", "next-env.d.ts", ".next/types/**/*.ts", "vitest.setup.ts"],
   "exclude": ["node_modules", "dist", ".next"]
 }
