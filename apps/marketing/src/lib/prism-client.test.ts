@@ -13,15 +13,24 @@ describe('prism-client singleton', () => {
     expect(m1.prism).toBe(m2.prism);
   });
 
-  it('throws if PRISM_BASE_URL is missing', async () => {
+  it('uses fallback values when env vars are missing without throwing', async () => {
     delete process.env.PRISM_BASE_URL;
-    vi.resetModules();
-    await expect(import('./prism-client')).rejects.toThrow(/PRISM_BASE_URL/);
-  });
-
-  it('throws if PRISM_API_KEY is missing', async () => {
     delete process.env.PRISM_API_KEY;
     vi.resetModules();
-    await expect(import('./prism-client')).rejects.toThrow(/PRISM_API_KEY/);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const mod = await import('./prism-client');
+    expect(mod.prism).toBeDefined();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('does not warn when both env vars are set', async () => {
+    process.env.PRISM_BASE_URL = 'https://cms.example.com';
+    process.env.PRISM_API_KEY = 'prk_test';
+    vi.resetModules();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await import('./prism-client');
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });
