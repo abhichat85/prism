@@ -17,8 +17,10 @@ describe('Nav', () => {
     expect(screen.getByRole('link', { name: 'Case Studies' })).toHaveAttribute('href', '/case-studies');
   });
 
-  it('renders the "Get started" CTA', () => {
+  it('renders the "Get started" CTA pointing to CMS admin', () => {
     render(<Nav />);
-    expect(screen.getByRole('link', { name: /get started/i })).toBeInTheDocument();
+    const cta = screen.getByRole('link', { name: /get started/i });
+    expect(cta).toBeInTheDocument();
+    expect(cta).toHaveAttribute('href', 'http://localhost:3000/admin');
   });
 });

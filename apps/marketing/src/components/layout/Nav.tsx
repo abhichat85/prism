@@ -10,6 +10,9 @@ const LINKS = [
   { href: 'https://docs.praxiomai.xyz', label: 'Docs', external: true },
 ];
 
+const CMS_URL =
+  process.env.NEXT_PUBLIC_CMS_URL ?? 'http://localhost:3000/admin';
+
 export function Nav() {
   return (
     <nav className="sticky top-0 z-50 flex items-center gap-8 px-10 h-14 bg-[rgba(13,13,21,0.85)] backdrop-blur-xl border-b border-[var(--pulse-border)]">
@@ -51,7 +54,7 @@ export function Nav() {
         <Badge tone="indigo" pulse>
           AI-NATIVE CMS
         </Badge>
-        <Button href="/contact" size="sm">
+        <Button href={CMS_URL} size="sm">
           Get started →
         </Button>
       </div>
