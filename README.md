@@ -8,6 +8,7 @@ blog from a single Payload v3 CMS with a multi-agent AI pipeline.
 
 ✅ **Phase 1 — Foundation** (complete)
 - Payload v3 + Next.js 15 admin app at `apps/cms`
+- Marketing website at `apps/marketing` (Next.js 15, PULSE design system, deployed at prism.praxiomai.xyz)
 - 4 base collections: Tenants · Authors · Tags · Media
 - Multi-tenant access control with per-collection scoping
 - API-key gated REST + GraphQL endpoints

@@ -405,8 +405,52 @@ Sliding-window in-memory rate limiter (`apps/cms/src/app/api/_lib/rate-limiter.t
 - 429 response with `Retry-After` when exceeded
 - Periodic cleanup of stale entries (5-min interval)
 
+## Marketing Site (`apps/marketing`)
+
+Production marketing website for PRISM, deployed at `prism.praxiomai.xyz`.
+
+### Stack
+
+- Next.js 15.4 App Router · React 19 · TypeScript
+- Tailwind CSS v4 with PULSE design tokens (Praxiom Suite design system)
+- Lenis smooth scroll · `motion` (Framer Motion) for scroll-triggered reveals
+- MDX for design-coupled copy · `@prism/core` server-side fetch for blog and case studies (ISR)
+
+### PULSE design system
+
+Shared across the Praxiom Suite (Praxiom · Polaris · Pulse · Pylon · Prism). Near-black canvas (`#0d0d15`), Electric Indigo (`#4f46e5`) as the sole accent, surface-depth layering (`#0d0d15` → `#252540` in 5 steps) instead of borders, Geist 800 typography, EKG heartbeat motif. Tokens live in `src/lib/pulse.ts` and `src/app/globals.css`.
+
+### Pages (9)
+
+`/` (home) · `/features` · `/pricing` · `/about` · `/contact` · `/blog` + `/blog/[slug]` ·
+`/case-studies` + `/case-studies/[slug]` · `/legal/privacy` · `/legal/terms`
+
+### Content sources
+
+| Surface | Source |
+|---------|--------|
+| Hero, features, pricing, about, legal | Hardcoded copy in page files |
+| Blog index + posts | `@prism/core` → ISR 60s (index), on-demand revalidation (posts) |
+| Case studies index + detail | `@prism/core` → ISR 60s (index), on-demand revalidation (detail) |
+| Live "Powered by PRISM" widget on home | `@prism/core` → ISR 60s |
+
+### ISR webhook
+
+`apps/cms` fires HMAC-signed publish webhooks → `apps/marketing/api/revalidate` (using `@prism/next`'s `createRevalidateHandler`). Revalidates `/`, `/blog`, `/blog/[slug]`, `/case-studies`, `/case-studies/[slug]` based on the published collection.
+
+### Contact form
+
+`/api/contact` POST → Resend email API. Validates required fields (name, email, message), HTML-escapes input, replies to sender's email via `reply_to` header.
+
+### Env vars
+
+- `PRISM_BASE_URL` — CMS base URL (falls back to `http://localhost:3000`)
+- `PRISM_API_KEY` — `prk_*` read-only key for the marketing tenant (falls back to a stub; pages render empty states)
+- `REVALIDATE_SECRET` — matches PRISM tenant `webhookSecret`
+- `RESEND_API_KEY`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL` — contact form submission
+
 ## Roadmap
 
-**Phases 1–6** (complete): Multi-tenant CMS, 6 content collections, 10-agent AI engine, pgvector embeddings, pg-boss queue, operations/security layer, consumer SDK packages, MCP server.
+**Phases 1–6** (complete): Multi-tenant CMS, 6 content collections, 10-agent AI engine, pgvector embeddings, pg-boss queue, operations/security layer, consumer SDK packages, MCP server, marketing website.
 
 **Phase 7** (planned): Redis-backed rate limiting, multi-region deployment, billing integration, custom domain SSL, advanced A/B test analytics, webhook management UI.
