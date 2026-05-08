@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-const ENDPOINT = process.env.GRAPHQL_ENDPOINT || 'http://localhost:3000/api/graphql';
+const CMS_PORT = process.env.CMS_PORT ?? '3001';
+const ENDPOINT = process.env.GRAPHQL_ENDPOINT ?? `http://localhost:${CMS_PORT}/api/graphql`;
 
 // Probe the endpoint at import time. If the dev server isn't running, skip
 // the suite cleanly instead of failing CI. To force-run these against a
 // remote endpoint, set GRAPHQL_ENDPOINT and ensure it's reachable.
-const isReachable = await fetch(ENDPOINT, { method: 'HEAD' })
-  .then(() => true)
+// We send a real GraphQL request so that a 404 from an unrelated server
+// (e.g. the marketing app) doesn't accidentally mark the suite as runnable.
+const isReachable = await fetch(ENDPOINT, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ query: '{ __typename }' }),
+})
+  .then((r) => r.ok)
   .catch(() => false);
 
 const describeIntegration = isReachable ? describe : describe.skip;

@@ -13,25 +13,19 @@ export function createPrismMCPServer(config: PrismMCPServerConfig) {
   async function handleToolCall(name: string, args: Record<string, unknown>): Promise<MCPToolResult> {
     try {
       switch (name) {
-        case 'get_posts': {
+        case 'list_posts': {
           const result = await client.posts.list({
             limit: Math.min((args.limit as number) ?? 10, 50),
             sort: (args.sort as string) ?? '-publishedAt',
           });
           return { content: [{ type: 'text', text: JSON.stringify(result.docs, null, 2) }] };
         }
+
         case 'get_post': {
           const post = await client.posts.bySlug(args.slug as string);
           return { content: [{ type: 'text', text: JSON.stringify(post, null, 2) }] };
         }
-        case 'get_newsletters': {
-          const result = await client.newsletters.list({ limit: (args.limit as number) ?? 10 });
-          return { content: [{ type: 'text', text: JSON.stringify(result.docs, null, 2) }] };
-        }
-        case 'get_tags': {
-          const result = await client.tags.list({ limit: (args.limit as number) ?? 50 });
-          return { content: [{ type: 'text', text: JSON.stringify(result.docs, null, 2) }] };
-        }
+
         case 'search_content': {
           const url = new URL('/api/search', config.baseUrl);
           url.searchParams.set('q', args.query as string);
@@ -44,10 +38,52 @@ export function createPrismMCPServer(config: PrismMCPServerConfig) {
           const data = await res.json();
           return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
         }
-        case 'get_case_studies': {
-          const result = await client.caseStudies.list({ limit: (args.limit as number) ?? 10 });
+
+        case 'list_tags': {
+          const result = await client.tags.list({ limit: (args.limit as number) ?? 50 });
           return { content: [{ type: 'text', text: JSON.stringify(result.docs, null, 2) }] };
         }
+
+        case 'get_analytics': {
+          const url = new URL('/api/analytics/summary', config.baseUrl);
+          url.searchParams.set('tenantId', args.tenantId as string);
+          url.searchParams.set('days', String((args.days as number) ?? 30));
+
+          const res = await fetch(url.toString(), {
+            headers: { 'x-prism-api-key': config.apiKey },
+          });
+          const data = await res.json();
+          return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
+        }
+
+        case 'create_brief': {
+          const keywords = args.keywords
+            ? (args.keywords as string).split(',').map((k) => ({ keyword: k.trim() }))
+            : [];
+
+          const body: Record<string, unknown> = {
+            title: args.title,
+            topic: args.topic,
+            targetCollection: args.targetCollection,
+            keywords,
+            status: 'suggested',
+            source: 'manual',
+          };
+          if (args.targetAudience) body.targetAudience = args.targetAudience;
+          if (args.tone) body.tone = args.tone;
+
+          const res = await fetch(`${config.baseUrl.replace(/\/$/, '')}/api/content-briefs`, {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'x-prism-api-key': config.apiKey,
+            },
+            body: JSON.stringify(body),
+          });
+          const data = await res.json();
+          return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
+        }
+
         default:
           return { content: [{ type: 'text', text: `Unknown tool: ${name}` }], isError: true };
       }

@@ -2,7 +2,7 @@ import type { MCPTool } from './types';
 
 export const TOOLS: MCPTool[] = [
   {
-    name: 'get_posts',
+    name: 'list_posts',
     description: 'List published blog posts with optional filters.',
     inputSchema: {
       type: 'object',
@@ -25,18 +25,25 @@ export const TOOLS: MCPTool[] = [
     },
   },
   {
-    name: 'get_newsletters',
-    description: 'List newsletters.',
+    name: 'search_content',
+    description: 'Semantic search across all content using AI embeddings.',
     inputSchema: {
       type: 'object',
       properties: {
-        limit: { type: 'number', description: 'Max results (default 10)' },
+        query: { type: 'string', description: 'Natural language search query' },
+        limit: { type: 'number', description: 'Max results (default 5)' },
+        collection: {
+          type: 'string',
+          description: 'Filter to collection',
+          enum: ['posts', 'newsletters', 'case-studies', 'docs'],
+        },
       },
+      required: ['query'],
     },
   },
   {
-    name: 'get_tags',
-    description: 'List all tags.',
+    name: 'list_tags',
+    description: 'List all tags for the tenant.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -45,27 +52,39 @@ export const TOOLS: MCPTool[] = [
     },
   },
   {
-    name: 'search_content',
-    description: 'Semantic search across all content using AI embeddings.',
+    name: 'get_analytics',
+    description: 'Get content performance analytics summary (KPIs + top posts) for a tenant.',
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Natural language search query' },
-        limit: { type: 'number', description: 'Max results (default 5)' },
-        collection: { type: 'string', description: 'Filter to collection', enum: ['posts', 'newsletters', 'case-studies', 'docs'] },
+        tenantId: { type: 'string', description: 'Tenant ID to fetch analytics for' },
+        days: { type: 'number', description: 'Lookback window in days (default 30)' },
       },
-      required: ['query'],
+      required: ['tenantId'],
     },
   },
   {
-    name: 'get_case_studies',
-    description: 'List case studies.',
+    name: 'create_brief',
+    description: 'Create a new content brief to kick off an AI content pipeline.',
     inputSchema: {
       type: 'object',
       properties: {
-        limit: { type: 'number', description: 'Max results (default 10)' },
-        industry: { type: 'string', description: 'Filter by industry' },
+        title: { type: 'string', description: 'Brief title' },
+        topic: { type: 'string', description: 'What the content should cover' },
+        targetCollection: {
+          type: 'string',
+          description: 'Destination collection for the generated content',
+          enum: ['posts', 'newsletters', 'case-studies', 'docs'],
+        },
+        keywords: { type: 'string', description: 'Comma-separated SEO target keywords' },
+        targetAudience: { type: 'string', description: 'Intended reader persona' },
+        tone: {
+          type: 'string',
+          description: 'Writing tone',
+          enum: ['professional', 'conversational', 'technical', 'storytelling'],
+        },
       },
+      required: ['title', 'topic', 'targetCollection'],
     },
   },
 ];

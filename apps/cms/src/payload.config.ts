@@ -6,16 +6,19 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical';
 import { s3Storage } from '@payloadcms/storage-s3';
 import {
   AgentJobs,
+  AuditEvents,
   Authors,
   CaseStudies,
   ContentBriefs,
   ContentPerformance,
+  Distributions,
   DocsCollection,
   Media,
   Newsletters,
   Pages,
   Posts,
   Snippets,
+  Subscribers,
   Tags,
   Tenants,
 } from '@prism/collections';
@@ -66,6 +69,10 @@ export default buildConfig({
     ContentBriefs,
     AgentJobs,
     ContentPerformance,
+    // Phase 4: Operations & Security
+    Subscribers,
+    Distributions,
+    AuditEvents,
   ],
   editor: lexicalEditor(),
   secret: PAYLOAD_SECRET,
@@ -136,6 +143,9 @@ export default buildConfig({
         'content-briefs': {},
         'agent-jobs': {},
         'content-performance': {},
+        // Phase 4: tenant-scoped (AuditEvents is global/admin — not listed here)
+        subscribers: {},
+        distributions: {},
       },
       tenantField: {
         access: {
