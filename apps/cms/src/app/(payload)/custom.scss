@@ -1,1 +1,115 @@
-/* Custom Payload admin styles. Empty for Block 1; extended in later blocks. */
+/*
+ * Pulse theme override for the Payload admin.
+ * Targets Payload's CSS variable surface so we can re-skin without forking
+ * the admin bundle. The admin still uses Payload's React components and
+ * shipped UI; we just make them look like the rest of PRISM.
+ *
+ * Three pieces of value here:
+ *   1. Surfaces map onto the same monochromatic 5-step scale as the operator
+ *      dashboard — so switching between /admin and /dashboard feels like one app.
+ *   2. Accent (Electric Indigo) for buttons, links, and active nav.
+ *   3. The .pulse-back-link class adds a "Back to dashboard" pill to the
+ *      Payload header (markup injected via custom React component if needed).
+ */
+
+:root,
+[data-theme='dark'] {
+  /* Payload uses a layered base/elevation palette — map both. */
+  --color-base-0:    hsl(0 0% 4%);
+  --color-base-50:   hsl(0 0% 6%);
+  --color-base-100:  hsl(0 0% 9%);
+  --color-base-150:  hsl(0 0% 12%);
+  --color-base-200:  hsl(0 0% 15%);
+  --color-base-250:  hsl(0 0% 18%);
+  --color-base-300:  hsl(0 0% 22%);
+  --color-base-400:  hsl(0 0% 30%);
+  --color-base-500:  hsl(0 0% 40%);
+  --color-base-600:  hsl(0 0% 55%);
+  --color-base-700:  hsl(0 0% 70%);
+  --color-base-800:  hsl(0 0% 85%);
+  --color-base-900:  hsl(220 9% 64%);
+  --color-base-1000: hsl(0 0% 95%);
+
+  /* Theme elevation (cards, modals) */
+  --theme-elevation-0:    hsl(0 0% 4%);
+  --theme-elevation-50:   hsl(0 0% 6%);
+  --theme-elevation-100:  hsl(0 0% 9%);
+  --theme-elevation-150:  hsl(0 0% 12%);
+  --theme-elevation-200:  hsl(0 0% 15%);
+  --theme-elevation-250:  hsl(0 0% 18%);
+  --theme-elevation-300:  hsl(0 0% 22%);
+  --theme-elevation-400:  hsl(0 0% 30%);
+  --theme-elevation-500:  hsl(0 0% 40%);
+  --theme-elevation-600:  hsl(0 0% 55%);
+  --theme-elevation-700:  hsl(0 0% 70%);
+  --theme-elevation-800:  hsl(0 0% 85%);
+  --theme-elevation-900:  hsl(0 0% 95%);
+  --theme-elevation-1000: hsl(0 0% 95%);
+
+  /* Brand surfaces */
+  --theme-bg:    hsl(0 0% 4%);
+  --theme-input: hsl(0 0% 9%);
+  --theme-text:  hsl(0 0% 95%);
+
+  /* Accent — Electric Indigo */
+  --theme-success-50:   hsl(142 71% 45% / 0.15);
+  --theme-success-150:  hsl(142 71% 45% / 0.25);
+  --theme-success-500:  hsl(142 71% 45%);
+  --theme-warning-50:   hsl(38 92% 50% / 0.15);
+  --theme-warning-150:  hsl(38 92% 50% / 0.25);
+  --theme-warning-500:  hsl(38 92% 50%);
+  --theme-error-50:     hsl(0 84% 60% / 0.15);
+  --theme-error-150:    hsl(0 84% 60% / 0.25);
+  --theme-error-500:    hsl(0 84% 60%);
+
+  /* Brand */
+  --color-success-500: hsl(142 71% 45%);
+  --color-warning-500: hsl(38 92% 50%);
+  --color-error-500:   hsl(0 84% 60%);
+}
+
+/* Primary button + link colour. Payload's own variables for these vary by
+ * version — we set both `--theme-text` overrides where needed and use
+ * direct selectors as a belt-and-braces fallback. */
+.btn--style-primary,
+.btn--style-primary:hover {
+  background: hsl(235 100% 65%);
+  color: #fff;
+}
+.btn--style-primary:hover {
+  background: hsl(231 100% 74%);
+}
+
+a:hover,
+.nav__link--active {
+  color: hsl(231 100% 74%);
+}
+
+/* Soften focus rings to match Pulse */
+:focus-visible {
+  outline: 2px solid hsl(235 100% 65% / 0.5);
+  outline-offset: 2px;
+}
+
+/* "Back to dashboard" pill — pinned top-right, accent-soft background.
+ * If we add a custom Header component later, it can use this class. */
+.pulse-back-link {
+  position: fixed;
+  top: 14px;
+  right: 22px;
+  z-index: 100;
+  font-size: 11px;
+  font-weight: 600;
+  font-family: var(--font-display, sans-serif);
+  color: hsl(231 100% 74%);
+  background: hsl(235 100% 65% / 0.12);
+  padding: 6px 12px;
+  border-radius: 6px;
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: background 120ms ease;
+}
+.pulse-back-link:hover {
+  background: hsl(235 100% 65% / 0.2);
+}
