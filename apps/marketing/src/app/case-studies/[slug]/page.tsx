@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { Nav } from '@/components/layout/Nav';
 import { Footer } from '@/components/layout/Footer';
 import { LenisProvider } from '@/components/layout/LenisProvider';
+import { LexicalRenderer, type LexicalBody } from '@/components/content/LexicalRenderer';
 import { prism } from '@/lib/prism-client';
 
 interface Props {
@@ -11,7 +12,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const result = await prism.caseStudies.list({ where: { slug: { equals: slug } }, limit: 1 }).catch(() => null);
+  const result = await prism.caseStudies.list({ where: { slug: { equals: slug } }, limit: 1, depth: 1 }).catch(() => null);
   const cs = result?.docs[0];
   if (!cs) return { title: 'Not found' };
   return { title: cs.title, description: cs.outcome ?? '' };
@@ -21,7 +22,7 @@ export const revalidate = false;
 
 export default async function CaseStudyDetailPage({ params }: Props) {
   const { slug } = await params;
-  const result = await prism.caseStudies.list({ where: { slug: { equals: slug } }, limit: 1 }).catch(() => null);
+  const result = await prism.caseStudies.list({ where: { slug: { equals: slug } }, limit: 1, depth: 1 }).catch(() => null);
   const cs = result?.docs[0];
   if (!cs) notFound();
 
@@ -39,6 +40,7 @@ export default async function CaseStudyDetailPage({ params }: Props) {
         {cs.outcome && (
           <p className="text-[18px] text-text-2 leading-relaxed mb-10">{cs.outcome}</p>
         )}
+        <LexicalRenderer body={(cs as unknown as Record<string, unknown>).body as LexicalBody | undefined} />
       </main>
       <Footer />
     </LenisProvider>
