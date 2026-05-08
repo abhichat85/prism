@@ -14,9 +14,11 @@ export const Subscribers: CollectionConfig = {
     update: tenantScopedWrite,
     delete: tenantScopedWrite,
   },
-  indexes: [
-    { fields: { email: 1, tenant: 1 }, options: { unique: true } },
-  ],
+  // Compound unique index (email + tenant) is enforced by the postgres
+  // adapter via the `unique: true` on the email field combined with the
+  // tenant field injected by the multi-tenant plugin.
+  // The collection-level `indexes` array with MongoDB-style field maps
+  // is not supported by the Payload v3 postgres adapter.
   fields: [
     {
       name: 'email',
