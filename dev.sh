@@ -92,22 +92,31 @@ docker_ready() {
 
 if ! docker_ready; then
   info "Docker not responding — launching Docker Desktop..."
+  info "(First launch can take 60–120 s on a MacBook Air — hang tight)"
   open -a Docker
-  # Poll every second, up to 90 s (Desktop can be slow on first launch)
-  DOCKER_WAIT=90
+  # Poll every second, up to 180 s
+  DOCKER_WAIT=180
+  ELAPSED=0
   printf "  Waiting for Docker"
   until docker_ready; do
     DOCKER_WAIT=$((DOCKER_WAIT - 1))
+    ELAPSED=$((ELAPSED + 1))
     if (( DOCKER_WAIT == 0 )); then
       echo ""
-      error "Docker did not start within 90 s. Open Docker Desktop manually and re-run."
+      error "Docker did not start within 3 min."
+      error "Open Docker Desktop manually, wait for the whale icon to stop animating, then re-run ./dev.sh"
       exit 1
     fi
-    printf "."
+    # Print a newline + reminder every 20 s so it doesn't look frozen
+    if (( ELAPSED % 20 == 0 )); then
+      printf "\n  Still waiting (${ELAPSED}s elapsed)..."
+    else
+      printf "."
+    fi
     sleep 1
   done
   echo ""
-  success "Docker Desktop is up"
+  success "Docker Desktop is up (took ${ELAPSED}s)"
 fi
 
 success "Prerequisites OK (node v$(node -v | tr -d v), pnpm $(pnpm -v))"
