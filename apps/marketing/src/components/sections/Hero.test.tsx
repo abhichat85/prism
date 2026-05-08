@@ -3,25 +3,27 @@ import { render, screen } from '@testing-library/react';
 import { Hero } from './Hero';
 
 describe('Hero', () => {
-  it('renders the overline tag', () => {
+  it('renders the new headline', () => {
     render(<Hero />);
-    expect(screen.getByText(/PRISM \/ AI-NATIVE CMS/i)).toBeInTheDocument();
-  });
-
-  it('renders the headline with an indigo accent word', () => {
-    render(<Hero />);
-    expect(screen.getByText(/the content os that/i)).toBeInTheDocument();
+    expect(screen.getByText(/The AI-native CMS that writes, optimizes, and/i)).toBeInTheDocument();
     expect(screen.getByText(/ships\./i)).toBeInTheDocument();
   });
 
-  it('renders both CTAs', () => {
+  it('renders the new subtitle with the 6-second claim', () => {
     render(<Hero />);
-    expect(screen.getByRole('link', { name: /start building/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /live demo/i })).toBeInTheDocument();
+    expect(screen.getByText(/10 AI agents\. One publishing pipeline\./)).toBeInTheDocument();
+    expect(screen.getByText(/under 6 seconds/)).toBeInTheDocument();
   });
 
-  it('renders the EKG svg', () => {
-    const { container } = render(<Hero />);
-    expect(container.querySelector('svg')).toBeInTheDocument();
+  it('renders both primary and secondary CTAs', () => {
+    render(<Hero />);
+    expect(screen.getByText(/Get started free/i)).toBeInTheDocument();
+    expect(screen.getByText(/See how it works/i)).toBeInTheDocument();
+  });
+
+  it('embeds the dashboard mockup', () => {
+    render(<Hero />);
+    expect(screen.getByText('Posts')).toBeInTheDocument();
+    expect(screen.getByText('Newsletters')).toBeInTheDocument();
   });
 });
