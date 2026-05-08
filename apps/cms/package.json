@@ -23,6 +23,8 @@
     "@payloadcms/storage-s3": "3.84.1",
     "@prism/agents": "workspace:*",
     "@prism/collections": "workspace:*",
+    "@prism/pulse": "workspace:*",
+    "lenis": "^1.1.18",
     "next": "15.4.11",
     "payload": "3.84.1",
     "react": "19.1.1",

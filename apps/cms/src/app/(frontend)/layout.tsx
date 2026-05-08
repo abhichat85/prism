@@ -1,4 +1,11 @@
+import '@prism/pulse/tokens.css';
+import '@prism/pulse/reset.css';
+import '@prism/pulse/animations.css';
+import './globals.css';
+
 import { ClerkProvider } from '@clerk/nextjs';
+import { pulseFonts } from '@prism/pulse/fonts';
+import { LenisProvider } from '@prism/pulse/LenisProvider';
 import type { ReactNode } from 'react';
 
 export const metadata = {
@@ -13,8 +20,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   // suppressHydrationWarning tolerates browser-extension-injected attributes
   // (ColorZilla's `cz-shortcut-listen`, Grammarly's `data-gr-*`, etc.)
   const tree = (
-    <html lang="en" suppressHydrationWarning>
-      <body suppressHydrationWarning>{children}</body>
+    <html lang="en" className={pulseFonts.className} suppressHydrationWarning>
+      <body suppressHydrationWarning>
+        <LenisProvider>{children}</LenisProvider>
+      </body>
     </html>
   );
 

@@ -1,0 +1,14 @@
+/*
+ * Frontend route-group overrides.
+ * Pulse tokens, reset, and animations are imported in layout.tsx.
+ * This file is for app-wide tweaks that aren't generic enough to live in pulse.
+ */
+
+html,
+body {
+  height: 100%;
+}
+
+#__next {
+  min-height: 100vh;
+}
