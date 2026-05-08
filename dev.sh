@@ -83,17 +83,24 @@ if (( NODE_MAJOR < 20 )); then
   exit 1
 fi
 
-if ! docker info &>/dev/null; then
-  info "Docker daemon not running — launching Docker Desktop..."
+# docker info hangs when the socket exists but the daemon isn't ready yet.
+# Use curl with a hard 2-second timeout against Docker's /_ping endpoint instead.
+docker_ready() {
+  curl -sf --max-time 2 --unix-socket /var/run/docker.sock \
+    http://localhost/_ping &>/dev/null
+}
+
+if ! docker_ready; then
+  info "Docker not responding — launching Docker Desktop..."
   open -a Docker
-  # Poll until the daemon responds, up to 60 seconds
-  DOCKER_WAIT=60
+  # Poll every second, up to 90 s (Desktop can be slow on first launch)
+  DOCKER_WAIT=90
   printf "  Waiting for Docker"
-  until docker info &>/dev/null 2>&1; do
+  until docker_ready; do
     DOCKER_WAIT=$((DOCKER_WAIT - 1))
     if (( DOCKER_WAIT == 0 )); then
       echo ""
-      error "Docker did not start within 60 s. Open Docker Desktop manually and re-run."
+      error "Docker did not start within 90 s. Open Docker Desktop manually and re-run."
       exit 1
     fi
     printf "."
