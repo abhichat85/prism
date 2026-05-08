@@ -1,0 +1,78 @@
+/*
+ * Praxiom Pulse — design tokens
+ * The single source of truth. CSS variables only. No selectors beyond :root and .light.
+ * The hsl() form makes light-theme inversion clean.
+ */
+
+:root {
+  /* Surfaces (5-step depth scale) */
+  --surface-0: hsl(0 0% 4%);   /* canvas */
+  --surface-1: hsl(0 0% 6%);   /* sidebar, header */
+  --surface-2: hsl(0 0% 9%);   /* content cards */
+  --surface-3: hsl(0 0% 12%);  /* nested cards */
+  --surface-4: hsl(0 0% 15%);  /* hover, elevated */
+
+  /* Accent */
+  --accent: hsl(235 100% 65%);            /* #4C5BFF */
+  --accent-glow: hsl(231 100% 74%);       /* #7B8AFF */
+  --accent-soft: hsl(235 100% 65% / 0.12);
+  --accent-line: hsl(235 100% 65% / 0.3);
+
+  /* Text */
+  --text-1: hsl(0 0% 95%);                /* primary */
+  --text-2: hsl(220 9% 64%);              /* secondary */
+  --text-3: hsl(0 0% 40%);                /* captions */
+  --text-4: hsl(0 0% 27%);                /* disabled */
+
+  /* Semantic */
+  --success: hsl(142 71% 45%);
+  --success-soft: hsl(142 71% 45% / 0.15);
+  --warning: hsl(38 92% 50%);
+  --warning-soft: hsl(38 92% 50% / 0.15);
+  --danger: hsl(0 84% 60%);
+  --danger-soft: hsl(0 84% 60% / 0.15);
+
+  /* Spacing (4px base) */
+  --space-0_5: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+
+  /* Type — sizes only; families come from --font-* set by next/font */
+  --text-display: 48px;
+  --text-h1: 32px;
+  --text-h2: 24px;
+  --text-h3: 18px;
+  --text-h4: 14px;
+  --text-body: 14px;
+  --text-small: 12px;
+  --text-micro: 11px;
+  --text-mono: 13px;
+  --text-mono-stat: 28px;
+}
+
+/* Light theme — inverts the surface stack and text scale, accent unchanged */
+.light {
+  --surface-0: hsl(0 0% 98%);
+  --surface-1: hsl(0 0% 96%);
+  --surface-2: hsl(0 0% 93%);
+  --surface-3: hsl(0 0% 90%);
+  --surface-4: hsl(0 0% 87%);
+
+  --text-1: hsl(0 0% 9%);
+  --text-2: hsl(220 9% 36%);
+  --text-3: hsl(0 0% 50%);
+  --text-4: hsl(0 0% 70%);
+}

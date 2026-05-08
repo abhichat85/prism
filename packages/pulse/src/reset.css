@@ -1,0 +1,104 @@
+/*
+ * Praxiom Pulse — reset.
+ * The "no borders" rule lives here. Borders are opted in for inputs and focus rings.
+ * Box-sizing border-box and zero margin/padding are conventional.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-color: transparent;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: var(--surface-0);
+  color: var(--text-1);
+  font-family: var(--font-body, system-ui, sans-serif);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--surface-0);
+  color: var(--text-1);
+}
+
+/* Headings use the display family by default. Override per-component as needed. */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display, system-ui, sans-serif);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-1);
+}
+
+h1 { font-size: var(--text-h1); line-height: 1.15; }
+h2 { font-size: var(--text-h2); line-height: 1.2; }
+h3 { font-size: var(--text-h3); line-height: 1.3; font-weight: 600; }
+
+code, pre, kbd, samp {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  background: none;
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+input, select, textarea {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: var(--surface-2);
+  border: 1px solid var(--surface-4);
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+  outline: none;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  border-color: transparent;
+  box-shadow: 0 0 0 2px var(--accent-line);
+}
+
+/* Selection */
+::selection {
+  background: var(--accent-soft);
+  color: var(--accent-glow);
+}
+
+/* Scrollbars (webkit only — Firefox uses scrollbar-color via defaults) */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--surface-4);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-4);
+}
