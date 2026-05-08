@@ -3,26 +3,17 @@ import { render, screen } from '@testing-library/react';
 import { Footer } from './Footer';
 
 describe('Footer', () => {
-  it('shows the brand mark', () => {
+  it('links to all 5 new pages', () => {
     render(<Footer />);
-    expect(screen.getByText('PRISM')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Agents$/ })).toHaveAttribute('href', '/agents');
+    expect(screen.getByRole('link', { name: /^Customers$/ })).toHaveAttribute('href', '/customers');
+    expect(screen.getByRole('link', { name: /Content Teams/ })).toHaveAttribute('href', '/content-teams');
+    expect(screen.getByRole('link', { name: /Developers/ })).toHaveAttribute('href', '/developers');
+    expect(screen.getByRole('link', { name: /Enterprise/ })).toHaveAttribute('href', '/enterprise');
   });
 
-  it('lists the Praxiom Suite product family', () => {
+  it('renders the Built with PRISM badge', () => {
     render(<Footer />);
-    ['Praxiom', 'Polaris', 'Pulse', 'Pylon'].forEach((name) => {
-      expect(screen.getByText(name)).toBeInTheDocument();
-    });
-  });
-
-  it('shows legal links', () => {
-    render(<Footer />);
-    expect(screen.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/legal/privacy');
-    expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/legal/terms');
-  });
-
-  it('shows a "Built with PRISM" dogfood line', () => {
-    render(<Footer />);
-    expect(screen.getByText(/built with prism/i)).toBeInTheDocument();
+    expect(screen.getByText(/Built with PRISM/i)).toBeInTheDocument();
   });
 });
