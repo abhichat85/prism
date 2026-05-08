@@ -3,27 +3,27 @@ import { pulse, pulseCSSVars } from './pulse';
 
 describe('pulse tokens', () => {
   it('exposes the Electric Indigo accent', () => {
-    expect(pulse.indigo).toBe('#4f46e5');
+    expect(pulse.indigo).toBe('hsl(235 100% 65%)');
   });
 
-  it('exposes 5 surface depth steps from canvas to surface4', () => {
-    expect(pulse.canvas).toBe('#0d0d15');
-    expect(pulse.surface1).toBe('#12121c');
-    expect(pulse.surface2).toBe('#18182a');
-    expect(pulse.surface3).toBe('#1e1e33');
-    expect(pulse.surface4).toBe('#252540');
+  it('exposes 5 monochromatic surface depth steps from canvas to surface4', () => {
+    expect(pulse.canvas).toBe('hsl(0 0% 4%)');
+    expect(pulse.surface1).toBe('hsl(0 0% 6%)');
+    expect(pulse.surface2).toBe('hsl(0 0% 9%)');
+    expect(pulse.surface3).toBe('hsl(0 0% 12%)');
+    expect(pulse.surface4).toBe('hsl(0 0% 15%)');
   });
 
   it('exposes 3 text levels', () => {
-    expect(pulse.text1).toBe('#f4f4f5');
-    expect(pulse.text2).toBe('#a1a1aa');
-    expect(pulse.text3).toBe('#52525b');
+    expect(pulse.text1).toBe('hsl(0 0% 95%)');
+    expect(pulse.text2).toBe('hsl(220 9% 64%)');
+    expect(pulse.text3).toBe('hsl(0 0% 40%)');
   });
 
   it('emits CSS custom properties via pulseCSSVars()', () => {
     const css = pulseCSSVars();
-    expect(css).toContain('--pulse-canvas: #0d0d15');
-    expect(css).toContain('--pulse-indigo: #4f46e5');
-    expect(css).toContain('--pulse-text-1: #f4f4f5');
+    expect(css).toContain('--pulse-canvas: hsl(0 0% 4%)');
+    expect(css).toContain('--pulse-indigo: hsl(235 100% 65%)');
+    expect(css).toContain('--pulse-text-1: hsl(0 0% 95%)');
   });
 });

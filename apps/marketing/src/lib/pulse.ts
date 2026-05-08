@@ -1,30 +1,34 @@
 /**
- * PULSE design tokens — the design system shared across the Praxiom Suite
- * (Praxiom · Polaris · Pulse · Pylon · Prism).
+ * Marketing-app facade over the shared @prism/pulse package.
  *
- * Electric Indigo (#4f46e5) is the SOLE accent color. Use surface-depth
- * (canvas → surface4) instead of borders to express elevation.
+ * Existing components import from this path; we keep the path stable but the
+ * values now come from the shared design system. New code should import
+ * directly from `@prism/pulse`.
  */
 
+export { surface, accent, text, semantic, radius, space } from '@prism/pulse/tokens';
+
+import { surface, accent, text, semantic } from '@prism/pulse/tokens';
+
 export const pulse = {
-  canvas:    '#0d0d15',
-  surface1:  '#12121c',
-  surface2:  '#18182a',
-  surface3:  '#1e1e33',
-  surface4:  '#252540',
+  canvas: surface[0],
+  surface1: surface[1],
+  surface2: surface[2],
+  surface3: surface[3],
+  surface4: surface[4],
 
-  indigo:      '#4f46e5',
-  indigoHover: '#4338ca',
-  indigoDim:   'rgba(79, 70, 229, 0.12)',
-  indigoBorder:'rgba(79, 70, 229, 0.30)',
+  indigo: accent.base,
+  indigoHover: accent.glow,
+  indigoDim: accent.soft,
+  indigoBorder: accent.line,
 
-  text1: '#f4f4f5',
-  text2: '#a1a1aa',
-  text3: '#52525b',
+  text1: text[1],
+  text2: text[2],
+  text3: text[3],
 
-  green: '#22c55e',
-  amber: '#f59e0b',
-  red:   '#ef4444',
+  green: semantic.success,
+  amber: semantic.warning,
+  red: semantic.danger,
 
   border: 'rgba(255, 255, 255, 0.07)',
 } as const;

@@ -1,21 +1,39 @@
 @import 'tailwindcss';
 
-@theme {
-  --color-canvas:        #0d0d15;
-  --color-surface-1:     #12121c;
-  --color-surface-2:     #18182a;
-  --color-surface-3:     #1e1e33;
-  --color-surface-4:     #252540;
-  --color-indigo:        #4f46e5;
-  --color-indigo-hover:  #4338ca;
-  --color-text-1:        #f4f4f5;
-  --color-text-2:        #a1a1aa;
-  --color-text-3:        #52525b;
-  --color-status-green:  #22c55e;
-  --color-status-amber:  #f59e0b;
-  --color-status-red:    #ef4444;
+/*
+ * Marketing-app overrides.
+ * Pulse tokens (surface, accent, text, semantic) live in @prism/pulse and are
+ * imported in layout.tsx. Here we expose them as Tailwind v4 theme keys so
+ * existing utilities (bg-canvas, text-text-1, etc.) keep working — but the
+ * underlying values now come from the shared design system.
+ */
 
-  --font-sans: var(--font-geist), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+@theme {
+  /* Surfaces — pulled from Pulse */
+  --color-canvas:        hsl(0 0% 4%);
+  --color-surface-1:     hsl(0 0% 6%);
+  --color-surface-2:     hsl(0 0% 9%);
+  --color-surface-3:     hsl(0 0% 12%);
+  --color-surface-4:     hsl(0 0% 15%);
+
+  /* Accent — Electric Indigo */
+  --color-indigo:        hsl(235 100% 65%);
+  --color-indigo-hover:  hsl(231 100% 74%);
+
+  /* Text */
+  --color-text-1:        hsl(0 0% 95%);
+  --color-text-2:        hsl(220 9% 64%);
+  --color-text-3:        hsl(0 0% 40%);
+
+  /* Semantic */
+  --color-status-green:  hsl(142 71% 45%);
+  --color-status-amber:  hsl(38 92% 50%);
+  --color-status-red:    hsl(0 84% 60%);
+
+  /* Type — Outfit for headings, Inter for body, JetBrains Mono for code */
+  --font-sans:    var(--font-body),    -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: var(--font-display), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono:    var(--font-mono),    ui-monospace, 'SF Mono', monospace;
 
   --radius-sm: 6px;
   --radius:    8px;
@@ -23,24 +41,24 @@
 }
 
 :root {
-  --pulse-indigo-dim:    rgba(79, 70, 229, 0.12);
-  --pulse-indigo-border: rgba(79, 70, 229, 0.30);
+  /* Backwards-compat aliases for marketing components that hardcode these */
+  --pulse-indigo-dim:    hsl(235 100% 65% / 0.12);
+  --pulse-indigo-border: hsl(235 100% 65% / 0.30);
   --pulse-border:        rgba(255, 255, 255, 0.07);
 }
 
 html {
-  background: var(--color-canvas);
-  color: var(--color-text-1);
   color-scheme: dark;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  font-family: var(--font-sans);
+  font-family: var(--font-body), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
   min-height: 100vh;
 }
 
+/* Lenis hook — when enabled, html.lenis / .lenis-smooth get added by the lib */
 html.lenis,
 html.lenis body {
   height: auto;
@@ -50,12 +68,9 @@ html.lenis-smooth {
   scroll-behavior: auto !important;
 }
 
-::selection {
-  background: var(--color-indigo);
-  color: var(--color-text-1);
-}
-
+/* Marketing headings use the display font (Outfit), heavier weight than dashboard */
 h1, h2, h3, h4 {
+  font-family: var(--font-display), -apple-system, BlinkMacSystemFont, sans-serif;
   font-weight: 800;
   letter-spacing: -0.025em;
   line-height: 1.1;
@@ -65,15 +80,7 @@ h1 .accent, h2 .accent, h3 .accent {
   color: var(--color-indigo);
 }
 
-@keyframes pulse-blink {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.35; }
-}
-
-.pulse-dot {
-  animation: pulse-blink 2.5s ease-in-out infinite;
-}
-
+/* Marketing-only motion: ekg, marquee, mask-fade. */
 @keyframes ekg-draw {
   to { stroke-dashoffset: 0; }
 }

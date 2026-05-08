@@ -80,6 +80,9 @@ export interface Config {
     'content-briefs': ContentBrief;
     'agent-jobs': AgentJob;
     'content-performance': ContentPerformance;
+    subscribers: Subscriber;
+    distributions: Distribution;
+    'audit-events': AuditEvent;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -100,6 +103,9 @@ export interface Config {
     'content-briefs': ContentBriefsSelect<false> | ContentBriefsSelect<true>;
     'agent-jobs': AgentJobsSelect<false> | AgentJobsSelect<true>;
     'content-performance': ContentPerformanceSelect<false> | ContentPerformanceSelect<true>;
+    subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
+    distributions: DistributionsSelect<false> | DistributionsSelect<true>;
+    'audit-events': AuditEventsSelect<false> | AuditEventsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -1042,6 +1048,111 @@ export interface ContentPerformance {
   createdAt: string;
 }
 /**
+ * Newsletter subscribers per tenant.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers".
+ */
+export interface Subscriber {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  email: string;
+  status: 'active' | 'unsubscribed' | 'bounced';
+  source: 'manual' | 'import' | 'embed' | 'api';
+  bounceType?: ('hard' | 'soft') | null;
+  subscribedAt: string;
+  unsubscribedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Social media distribution outputs from the Repurpose pipeline.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "distributions".
+ */
+export interface Distribution {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  sourcePost: number | Post;
+  platform: 'linkedin' | 'twitter' | 'bluesky' | 'mastodon';
+  /**
+   * Full post text for the target platform.
+   */
+  content: string;
+  status: 'draft' | 'scheduled' | 'published' | 'failed';
+  /**
+   * When to auto-post (null = manual only).
+   */
+  scheduledAt?: string | null;
+  /**
+   * Actual time the post went live on the platform.
+   */
+  publishedAt?: string | null;
+  /**
+   * Platform's post ID after publishing.
+   */
+  externalId?: string | null;
+  /**
+   * Direct URL to the published post on the platform.
+   */
+  externalUrl?: string | null;
+  /**
+   * Error details if distribution failed.
+   */
+  errorMessage?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Immutable log of all write operations.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-events".
+ */
+export interface AuditEvent {
+  id: number;
+  actor?: (number | null) | Author;
+  actorType: 'human' | 'agent' | 'system';
+  action: 'create' | 'update' | 'delete' | 'publish' | 'login' | 'send';
+  collection: string;
+  docId: string;
+  /**
+   * Title snapshot at time of action.
+   */
+  docTitle?: string | null;
+  tenantId?: string | null;
+  /**
+   * Changed fields only (previous values).
+   */
+  oldValue?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Changed fields only (new values).
+   */
+  newValue?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  timestamp: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -1116,6 +1227,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'content-performance';
         value: number | ContentPerformance;
+      } | null)
+    | ({
+        relationTo: 'subscribers';
+        value: number | Subscriber;
+      } | null)
+    | ({
+        relationTo: 'distributions';
+        value: number | Distribution;
+      } | null)
+    | ({
+        relationTo: 'audit-events';
+        value: number | AuditEvent;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1611,6 +1734,59 @@ export interface ContentPerformanceSelect<T extends boolean = true> {
   bounceRate?: T;
   conversions?: T;
   measuredAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers_select".
+ */
+export interface SubscribersSelect<T extends boolean = true> {
+  tenant?: T;
+  email?: T;
+  status?: T;
+  source?: T;
+  bounceType?: T;
+  subscribedAt?: T;
+  unsubscribedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "distributions_select".
+ */
+export interface DistributionsSelect<T extends boolean = true> {
+  tenant?: T;
+  sourcePost?: T;
+  platform?: T;
+  content?: T;
+  status?: T;
+  scheduledAt?: T;
+  publishedAt?: T;
+  externalId?: T;
+  externalUrl?: T;
+  errorMessage?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "audit-events_select".
+ */
+export interface AuditEventsSelect<T extends boolean = true> {
+  actor?: T;
+  actorType?: T;
+  action?: T;
+  collection?: T;
+  docId?: T;
+  docTitle?: T;
+  tenantId?: T;
+  oldValue?: T;
+  newValue?: T;
+  ipAddress?: T;
+  userAgent?: T;
+  timestamp?: T;
   updatedAt?: T;
   createdAt?: T;
 }

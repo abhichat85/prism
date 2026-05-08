@@ -8,6 +8,7 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./tokens": "./src/tokens.ts",
     "./tokens.css": "./src/tokens.css",
     "./reset.css": "./src/reset.css",
     "./animations.css": "./src/animations.css",

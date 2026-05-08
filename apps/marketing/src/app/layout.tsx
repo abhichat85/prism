@@ -1,13 +1,11 @@
-import type { Metadata, Viewport } from 'next';
-import { Geist } from 'next/font/google';
+import '@prism/pulse/tokens.css';
+import '@prism/pulse/reset.css';
+import '@prism/pulse/animations.css';
 import './globals.css';
 
-const geist = Geist({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-geist',
-  weight: ['300', '400', '500', '600', '700', '800', '900'],
-});
+import type { Metadata, Viewport } from 'next';
+import { pulseFonts } from '@prism/pulse/fonts';
+import { LenisProvider } from '@prism/pulse/LenisProvider';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://prism.praxiomai.xyz'),
@@ -35,7 +33,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0d0d15',
+  themeColor: '#0a0a0a',
   colorScheme: 'dark',
 };
 
@@ -44,8 +42,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // suppressHydrationWarning on <html> and <body> tolerates attributes
     // injected by browser extensions (ColorZilla's `cz-shortcut-listen`,
     // Grammarly's `data-gr-*`, etc.) without spamming the console.
-    <html lang="en" className={geist.variable} suppressHydrationWarning>
-      <body suppressHydrationWarning>{children}</body>
+    <html lang="en" className={pulseFonts.className} suppressHydrationWarning>
+      <body suppressHydrationWarning>
+        <LenisProvider>{children}</LenisProvider>
+      </body>
     </html>
   );
 }
