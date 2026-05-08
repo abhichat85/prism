@@ -41,8 +41,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={geist.variable}>
-      <body>{children}</body>
+    // suppressHydrationWarning on <html> and <body> tolerates attributes
+    // injected by browser extensions (ColorZilla's `cz-shortcut-listen`,
+    // Grammarly's `data-gr-*`, etc.) without spamming the console.
+    <html lang="en" className={geist.variable} suppressHydrationWarning>
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }
