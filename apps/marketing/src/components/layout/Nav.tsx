@@ -1,22 +1,22 @@
 import Link from 'next/link';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { MobileNav, type MobileNavLink } from './MobileNav';
+import { CMS_URL } from '@/lib/constants';
 
-const LINKS = [
+const LINKS: MobileNavLink[] = [
   { href: '/features', label: 'Features' },
+  { href: '/agents', label: 'Agents' },
+  { href: '/customers', label: 'Customers' },
   { href: '/pricing', label: 'Pricing' },
   { href: '/blog', label: 'Blog' },
-  { href: '/case-studies', label: 'Case Studies' },
   { href: 'https://docs.praxiomai.xyz', label: 'Docs', external: true },
 ];
 
-const CMS_URL =
-  process.env.NEXT_PUBLIC_CMS_URL ?? 'http://localhost:3000/admin';
-
 export function Nav() {
   return (
-    <nav className="sticky top-0 z-50 flex items-center gap-8 px-10 h-14 bg-[rgba(13,13,21,0.85)] backdrop-blur-xl border-b border-[var(--pulse-border)]">
-      <Link href="/" className="flex items-center gap-2 group">
+    <nav className="sticky top-0 z-50 flex items-center gap-6 px-6 md:px-10 h-14 bg-[rgba(13,13,21,0.85)] backdrop-blur-xl border-b border-[var(--pulse-border)]">
+      <Link href="/" className="flex items-center gap-2 group shrink-0">
         <div className="w-7 h-7 rounded-md bg-indigo grid place-items-center text-xs font-extrabold text-white -tracking-widest">
           P
         </div>
@@ -26,7 +26,7 @@ export function Nav() {
         </div>
       </Link>
 
-      <div className="flex gap-6 ml-6">
+      <div className="hidden md:flex gap-5 ml-4">
         {LINKS.map((link) =>
           link.external ? (
             <a
@@ -50,7 +50,7 @@ export function Nav() {
         )}
       </div>
 
-      <div className="ml-auto flex items-center gap-3">
+      <div className="ml-auto hidden md:flex items-center gap-3">
         <Badge tone="indigo" pulse>
           AI-NATIVE CMS
         </Badge>
@@ -58,6 +58,8 @@ export function Nav() {
           Get started →
         </Button>
       </div>
+
+      <MobileNav links={LINKS} ctaHref={CMS_URL} />
     </nav>
   );
 }
