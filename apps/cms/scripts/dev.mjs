@@ -40,9 +40,11 @@ if (port !== BASE_PORT) {
   console.log(`[cms] Port ${BASE_PORT} is busy — using port ${port}`);
 }
 
+// Point at next's real JS entrypoint — node_modules/.bin/next is a shell
+// stub that Node can't parse directly.
 const child = spawn(
   'node',
-  ['--no-deprecation', 'node_modules/.bin/next', 'dev', '--port', String(port)],
+  ['--no-deprecation', 'node_modules/next/dist/bin/next', 'dev', '--port', String(port)],
   { stdio: 'inherit', env: { ...process.env } },
 );
 
