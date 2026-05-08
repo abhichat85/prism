@@ -83,6 +83,8 @@ export interface Config {
     subscribers: Subscriber;
     distributions: Distribution;
     'audit-events': AuditEvent;
+    strategy: Strategy;
+    'agents-config': AgentsConfig;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -106,6 +108,8 @@ export interface Config {
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     distributions: DistributionsSelect<false> | DistributionsSelect<true>;
     'audit-events': AuditEventsSelect<false> | AuditEventsSelect<true>;
+    strategy: StrategySelect<false> | StrategySelect<true>;
+    'agents-config': AgentsConfigSelect<false> | AgentsConfigSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -1153,6 +1157,90 @@ export interface AuditEvent {
   createdAt: string;
 }
 /**
+ * Editorial strategy — pillars, voice, and brand statement.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "strategy".
+ */
+export interface Strategy {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  /**
+   * A label so the doc is easy to find.
+   */
+  name: string;
+  pillars?:
+    | {
+        name: string;
+        /**
+         * Target percentage of content (0-100).
+         */
+        weight: number;
+        description?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  voiceTraits?:
+    | {
+        trait: string;
+        id?: string | null;
+      }[]
+    | null;
+  brandStatement?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * AI agents that suggest briefs, research, analyze, and distribute content.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agents-config".
+ */
+export interface AgentsConfig {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  name: string;
+  type: 'brief-writer' | 'research' | 'analytics' | 'distribution';
+  status: 'running' | 'idle';
+  description?: string | null;
+  /**
+   * System prompt used when the agent runs.
+   */
+  prompt?: string | null;
+  model: 'claude-sonnet' | 'claude-opus' | 'claude-haiku';
+  trigger: 'manual' | 'cron' | 'event';
+  cronSchedule?: string | null;
+  lastRunAt?: string | null;
+  /**
+   * Computed counters (runs, output, success rate).
+   */
+  metrics?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -1239,6 +1327,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'audit-events';
         value: number | AuditEvent;
+      } | null)
+    | ({
+        relationTo: 'strategy';
+        value: number | Strategy;
+      } | null)
+    | ({
+        relationTo: 'agents-config';
+        value: number | AgentsConfig;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1787,6 +1883,50 @@ export interface AuditEventsSelect<T extends boolean = true> {
   ipAddress?: T;
   userAgent?: T;
   timestamp?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "strategy_select".
+ */
+export interface StrategySelect<T extends boolean = true> {
+  tenant?: T;
+  name?: T;
+  pillars?:
+    | T
+    | {
+        name?: T;
+        weight?: T;
+        description?: T;
+        id?: T;
+      };
+  voiceTraits?:
+    | T
+    | {
+        trait?: T;
+        id?: T;
+      };
+  brandStatement?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agents-config_select".
+ */
+export interface AgentsConfigSelect<T extends boolean = true> {
+  tenant?: T;
+  name?: T;
+  type?: T;
+  status?: T;
+  description?: T;
+  prompt?: T;
+  model?: T;
+  trigger?: T;
+  cronSchedule?: T;
+  lastRunAt?: T;
+  metrics?: T;
   updatedAt?: T;
   createdAt?: T;
 }

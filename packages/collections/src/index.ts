@@ -1,4 +1,5 @@
 export { AgentJobs } from './agent-jobs';
+export { Agents } from './agents';
 export { AuditEvents } from './audit-events';
 export { Authors } from './authors';
 export { CaseStudies } from './case-studies';
@@ -11,6 +12,7 @@ export { Newsletters } from './newsletters';
 export { Pages } from './pages';
 export { Posts } from './posts';
 export { Snippets } from './snippets';
+export { Strategy } from './strategy';
 export { Subscribers } from './subscribers';
 export { Tags } from './tags';
 export { Tenants } from './tenants';

@@ -6,6 +6,7 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical';
 import { s3Storage } from '@payloadcms/storage-s3';
 import {
   AgentJobs,
+  Agents,
   AuditEvents,
   Authors,
   CaseStudies,
@@ -18,6 +19,7 @@ import {
   Pages,
   Posts,
   Snippets,
+  Strategy,
   Subscribers,
   Tags,
   Tenants,
@@ -73,6 +75,9 @@ export default buildConfig({
     Subscribers,
     Distributions,
     AuditEvents,
+    // Operator-shell collections
+    Strategy,
+    Agents,
   ],
   editor: lexicalEditor(),
   secret: PAYLOAD_SECRET,
@@ -146,6 +151,9 @@ export default buildConfig({
         // Phase 4: tenant-scoped (AuditEvents is global/admin — not listed here)
         subscribers: {},
         distributions: {},
+        // Operator-shell collections — tenant-scoped
+        strategy: {},
+        'agents-config': {},
       },
       tenantField: {
         access: {
