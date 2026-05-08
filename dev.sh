@@ -241,8 +241,10 @@ info "Scanning for available ports..."
 export CMS_PORT
 export MARKETING_PORT
 
-CMS_PORT=$(free_port 3000)
-MARKETING_PORT=$(free_port $((CMS_PORT + 1)))
+# Marketing site is the public-facing front door at :3000.
+# CMS (Payload admin + product) sits at :3001.
+MARKETING_PORT=$(free_port 3000)
+CMS_PORT=$(free_port $((MARKETING_PORT + 1)))
 
 # ── install deps ──────────────────────────────────────────────────────────────
 if [[ ! -d "$REPO/node_modules" ]]; then

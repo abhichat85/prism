@@ -7,7 +7,7 @@
 import { createServer } from 'node:net';
 import { spawn } from 'node:child_process';
 
-const BASE_PORT = parseInt(process.env.CMS_PORT ?? '3000', 10);
+const BASE_PORT = parseInt(process.env.CMS_PORT ?? '3001', 10);
 const MAX_ATTEMPTS = 20;
 
 function isPortFree(port) {
