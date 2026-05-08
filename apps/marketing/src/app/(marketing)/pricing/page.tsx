@@ -1,54 +1,96 @@
+import { FaqItem } from './components/FaqItem';
+import { ClientLogos } from '@/components/sections/ClientLogos';
+import { PricingCards } from './components/PricingCards';
 import type { Metadata } from 'next';
-import { PricingTable } from '@/components/sections/PricingTable';
-import { CtaBand } from '@/components/sections/CtaBand';
 
 export const metadata: Metadata = {
-  title: 'Pricing',
-  description:
-    'PRISM pricing — Starter free, Pro at $199/mo, Enterprise custom. Pick the tier that matches your scale.',
+  title: 'Pricing — PRISM',
+  description: "Simple, transparent pricing. Start free with all 10 agents. Scale to Pro or Enterprise when you're ready.",
 };
 
-const FAQ = [
-  {
-    q: 'What counts as an "AI run"?',
-    a: 'One full content pipeline (Research → Writer → Editor → SEO → Image → Publish) on a single brief counts as one AI run. Repurpose and Translate pipelines each count as one additional run.',
-  },
-  {
-    q: 'Can I bring my own model keys?',
-    a: 'Yes. Pro and Enterprise tenants can plug in OpenAI, Anthropic, Google, Mistral, or any OpenAI-compatible endpoint via the per-tenant agent config.',
-  },
-  {
-    q: 'Do you offer self-hosting?',
-    a: 'On the Enterprise tier. PRISM ships with a Docker-Compose setup and a one-shot Postgres + pgvector seed for production deployments.',
-  },
-  {
-    q: 'Is there a free trial of Pro?',
-    a: '14-day Pro trial — no credit card required. Downgrades to Starter at the end if you do not upgrade.',
-  },
+const FEATURES = [
+  { label: 'Tenants', starter: '1', pro: '5', enterprise: 'Unlimited' },
+  { label: 'Agent pipeline runs/mo', starter: '50', pro: 'Unlimited', enterprise: 'Unlimited' },
+  { label: 'Semantic search queries/mo', starter: '1,000', pro: 'Unlimited', enterprise: 'Unlimited' },
+  { label: 'All 10 agents', starter: '✓', pro: '✓', enterprise: '✓' },
+  { label: 'Review workflow', starter: '✓', pro: '✓', enterprise: '✓' },
+  { label: 'Custom LLM providers', starter: '—', pro: '✓', enterprise: '✓' },
+  { label: 'A/B headline testing', starter: '—', pro: '✓', enterprise: '✓' },
+  { label: 'Strategy Agent', starter: '—', pro: '✓', enterprise: '✓' },
+  { label: 'Distribution (LinkedIn, Twitter)', starter: '—', pro: '✓', enterprise: '✓' },
+  { label: 'Full audit trail', starter: 'Basic', pro: '✓', enterprise: 'API access' },
+  { label: 'Worker mode', starter: 'Tick', pro: 'Daemon or Tick', enterprise: 'Daemon or Tick' },
+  { label: 'SSO / SAML', starter: '—', pro: '—', enterprise: '✓' },
+  { label: 'On-prem deployment', starter: '—', pro: '—', enterprise: '✓' },
+  { label: 'Support', starter: 'Community', pro: 'Priority email', enterprise: 'Dedicated' },
+];
+
+const FAQS = [
+  { q: 'Can I use my own LLM?', a: 'Yes. Per-tenant agentConfig JSON lets you swap any agent to any provider — Anthropic, OpenAI, Google, Mistral, Ollama, or any OpenAI-compatible endpoint (Groq, Together, Fireworks, vLLM).' },
+  { q: 'How does multi-tenant billing work?', a: 'Starter: 1 tenant. Pro: up to 5. Enterprise: unlimited. Each tenant has isolated content, API keys, agent config, and branding. One PRISM instance, zero leakage.' },
+  { q: 'What happens when I hit the agent run limit?', a: 'Pipeline runs queue but are not processed until the next billing cycle. You can upgrade to Pro at any time for unlimited runs.' },
+  { q: 'Is there a free trial for Pro?', a: '14 days free with no credit card required. Full Pro access from day one — unlimited agents, 5 tenants, distribution integrations.' },
+  { q: 'Can I self-host?', a: 'Enterprise tier includes an on-prem deployment option. The codebase is Payload v3 + Next.js 15 + PostgreSQL — standard stack, easy to host.' },
+  { q: "What's the difference between daemon and tick worker modes?", a: 'Daemon: pg-boss long-poll, real-time latency, best for always-on dedicated hosts. Tick: serverless-friendly via Vercel Cron or POST /api/agents/tick, ≤60s latency. Switch between them with a single env var.' },
+  { q: 'How is content isolated between tenants?', a: 'Row-level SQL WHERE clauses via tenantScopedRead / tenantScopedWrite access functions. Not application-level filtering — enforced at the database layer for every query.' },
+  { q: 'What models do the agents use by default?', a: 'Writer and Editor use Claude Sonnet. All other agents use Claude Haiku. Image Agent uses DALL-E 3. All configurable per-agent, per-tenant via agentConfig JSON.' },
 ];
 
 export default function PricingPage() {
   return (
-    <>
-      <PricingTable />
-      <section className="px-10 pb-24 max-w-3xl mx-auto">
-        <h3 className="text-[22px] font-bold text-text-1 mb-8 -tracking-[0.02em]">Frequently asked</h3>
-        <div className="space-y-3">
-          {FAQ.map((item) => (
-            <details
-              key={item.q}
-              className="bg-surface-1 border border-[var(--pulse-border)] rounded-lg p-5 group open:bg-surface-2"
-            >
-              <summary className="cursor-pointer text-[14px] font-semibold text-text-1 flex items-center justify-between">
-                {item.q}
-                <span className="text-indigo group-open:rotate-45 transition-transform text-lg leading-none">+</span>
-              </summary>
-              <p className="mt-3 text-[13px] text-text-3 leading-relaxed">{item.a}</p>
-            </details>
-          ))}
+    <main className="px-6 md:px-10 py-20">
+      <div className="max-w-6xl mx-auto">
+        <div className="mb-16 text-center">
+          <div className="text-[11px] font-semibold tracking-widest uppercase text-indigo mb-4">Pricing</div>
+          <h1 className="text-[clamp(2.5rem,6vw,4.5rem)] font-extrabold -tracking-[0.035em] text-text-1 mb-5 leading-[1.05]">
+            Simple, transparent <span className="accent">pricing.</span>
+          </h1>
+          <p className="text-[17px] text-text-2 leading-relaxed max-w-xl mx-auto">
+            Start free with all 10 agents. No credit card. No feature flags. Scale when you're ready.
+          </p>
         </div>
-      </section>
-      <CtaBand />
-    </>
+
+        <div className="mb-16">
+          <PricingCards />
+        </div>
+
+        <div className="mb-16">
+          <h2 className="text-[clamp(1.75rem,3.5vw,2.25rem)] font-extrabold -tracking-[0.03em] text-text-1 mb-6">
+            Full comparison
+          </h2>
+          <div className="rounded-xl border border-[var(--pulse-border)] overflow-hidden">
+            <table className="w-full text-[13px]">
+              <thead>
+                <tr className="border-b border-[var(--pulse-border)] bg-surface-2">
+                  <th className="text-left px-5 py-3 text-[10px] uppercase tracking-widest text-text-3 font-bold w-[40%]">Feature</th>
+                  {['Starter', 'Pro', 'Enterprise'].map((h) => (
+                    <th key={h} className="text-center px-4 py-3 text-[10px] uppercase tracking-widest text-text-3 font-bold">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {FEATURES.map((f) => (
+                  <tr key={f.label} className="border-b border-[var(--pulse-border)] last:border-0 hover:bg-surface-2 transition-colors">
+                    <td className="px-5 py-3 text-text-2">{f.label}</td>
+                    <td className="px-4 py-3 text-center text-text-2">{f.starter}</td>
+                    <td className="px-4 py-3 text-center text-indigo font-medium">{f.pro}</td>
+                    <td className="px-4 py-3 text-center text-text-2">{f.enterprise}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="mb-16 max-w-3xl">
+          <h2 className="text-[clamp(1.75rem,3.5vw,2.25rem)] font-extrabold -tracking-[0.03em] text-text-1 mb-6">
+            Frequently asked
+          </h2>
+          {FAQS.map((f) => <FaqItem key={f.q} q={f.q} a={f.a} />)}
+        </div>
+
+        <ClientLogos />
+      </div>
+    </main>
   );
 }
