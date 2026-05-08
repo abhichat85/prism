@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
  * Dev server launcher that finds an available port starting from 3001.
- * Falls back to 3002, 3003, … up to 3010 if earlier ports are busy.
+ * Respects the MARKETING_PORT env var set by dev.sh so the port is known upfront.
+ * Falls back to the next port up to 20 times if the base is busy.
  */
 import { createServer } from 'node:net';
-import { execSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 
-const BASE_PORT = 3001;
-const MAX_ATTEMPTS = 10;
+const BASE_PORT = parseInt(process.env.MARKETING_PORT ?? '3001', 10);
+const MAX_ATTEMPTS = 20;
 
 function isPortFree(port) {
   return new Promise((resolve) => {
