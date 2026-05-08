@@ -84,8 +84,23 @@ if (( NODE_MAJOR < 20 )); then
 fi
 
 if ! docker info &>/dev/null; then
-  error "Docker daemon is not running. Start Docker Desktop and try again."
-  exit 1
+  info "Docker daemon not running — launching Docker Desktop..."
+  open -a Docker
+  # Poll until the daemon responds, up to 60 seconds
+  DOCKER_WAIT=60
+  printf "  Waiting for Docker"
+  until docker info &>/dev/null 2>&1; do
+    DOCKER_WAIT=$((DOCKER_WAIT - 1))
+    if (( DOCKER_WAIT == 0 )); then
+      echo ""
+      error "Docker did not start within 60 s. Open Docker Desktop manually and re-run."
+      exit 1
+    fi
+    printf "."
+    sleep 1
+  done
+  echo ""
+  success "Docker Desktop is up"
 fi
 
 success "Prerequisites OK (node v$(node -v | tr -d v), pnpm $(pnpm -v))"
