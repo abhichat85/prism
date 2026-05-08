@@ -3,14 +3,13 @@ import { render, screen } from '@testing-library/react';
 import { CtaBand } from './CtaBand';
 
 describe('CtaBand', () => {
-  it('renders both CTAs', () => {
+  it('renders the new headline', () => {
     render(<CtaBand />);
-    expect(screen.getByRole('link', { name: /get started/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /book a demo/i })).toBeInTheDocument();
+    expect(screen.getByText(/Start building with/i)).toBeInTheDocument();
   });
-
-  it('renders the headline', () => {
+  it('renders dual CTAs', () => {
     render(<CtaBand />);
-    expect(screen.getByRole('heading', { level: 2 })).toBeInTheDocument();
+    expect(screen.getByText(/Get started free/i)).toBeInTheDocument();
+    expect(screen.getByText(/Book a demo/i)).toBeInTheDocument();
   });
 });
