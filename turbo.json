@@ -12,7 +12,7 @@
     "R2_ENDPOINT",
     "R2_PUBLIC_URL"
   ],
-  "globalPassThroughEnv": ["GRAPHQL_ENDPOINT"],
+  "globalPassThroughEnv": ["GRAPHQL_ENDPOINT", "CMS_PORT", "MARKETING_PORT"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

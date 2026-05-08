@@ -191,22 +191,49 @@ setup_env "$REPO/.env.local"                "$REPO/.env.example"                
 setup_env "$REPO/apps/cms/.env.local"       "$REPO/apps/cms/.env.example"       "CMS .env.local"
 setup_env "$REPO/apps/marketing/.env.local" "$REPO/apps/marketing/.env.example" "Marketing .env.local"
 
-# ── patch DATABASE_URI in CMS env to point at local Postgres ─────────────────
-# Overwrite only the DATABASE_URI line so everything else the user configured
-# in .env.local is preserved.
+# ── patch DATABASE_URI in env files to point at local Postgres ──────────────
+# Overwrites only the DATABASE_URI line. Works on regular files AND symlinks
+# (apps/cms/.env.local is a symlink to ../../.env.local in this repo).
 patch_db_uri() {
   local envfile="$1"
+  [[ -e "$envfile" ]] || return 0
+
   if grep -q "^DATABASE_URI=" "$envfile" 2>/dev/null; then
-    # Replace existing line
-    sed -i.bak "s|^DATABASE_URI=.*|DATABASE_URI=${DATABASE_URI}|" "$envfile" && rm -f "${envfile}.bak"
+    local current
+    current=$(grep "^DATABASE_URI=" "$envfile" | head -1 | cut -d= -f2-)
+    [[ "$current" == "$DATABASE_URI" ]] && return 0   # already correct
+
+    local tmp
+    tmp=$(mktemp)
+    sed "s|^DATABASE_URI=.*|DATABASE_URI=${DATABASE_URI}|" "$envfile" > "$tmp"
+    # `cat > file` writes through symlinks without breaking them
+    cat "$tmp" > "$envfile"
+    rm -f "$tmp"
   else
-    # Append if not present
     echo "DATABASE_URI=${DATABASE_URI}" >> "$envfile"
   fi
 }
 
-patch_db_uri "$REPO/apps/cms/.env.local"
-patch_db_uri "$REPO/.env.local"
+# Resolve to absolute paths (and deduplicate symlinks pointing at the same file).
+# Uses python3 — `readlink -f` doesn't exist on macOS BSD coreutils, and bash
+# 3.2 (default on macOS) doesn't support associative arrays.
+resolve_path() {
+  local f="$1"
+  [[ -e "$f" ]] || { echo "$f"; return; }
+  python3 -c "import os,sys;print(os.path.realpath(sys.argv[1]))" "$f" 2>/dev/null || echo "$f"
+}
+
+PATCHED_PATHS=""
+for f in "$REPO/apps/cms/.env.local" "$REPO/.env.local"; do
+  real=$(resolve_path "$f")
+  case " ${PATCHED_PATHS} " in
+    *" ${real} "*) ;;  # already patched
+    *)
+      patch_db_uri "$real"
+      PATCHED_PATHS="${PATCHED_PATHS} ${real}"
+      ;;
+  esac
+done
 
 # ── detect free ports ─────────────────────────────────────────────────────────
 info "Scanning for available ports..."
