@@ -15,7 +15,10 @@ export const ContentBriefs: CollectionConfig = {
       },
     },
   },
-  versions: { drafts: true, maxPerDoc: 25 },
+  // No versions/drafts here — this collection's `status` field is the
+  // workflow state machine (suggested → approved → in_progress → completed).
+  // Adding `versions: { drafts: true }` would create a `_status` enum that
+  // collides with the user-facing `status` field's enum.
   access: {
     read: tenantScopedRead,
     create: tenantScopedWrite,

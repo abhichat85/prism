@@ -970,7 +970,6 @@ export interface ContentBrief {
     | null;
   updatedAt: string;
   createdAt: string;
-  _status?: ('draft' | 'published') | null;
 }
 /**
  * Audit trail for every agent pipeline run.
@@ -1565,7 +1564,6 @@ export interface ContentBriefsSelect<T extends boolean = true> {
   performanceContext?: T;
   updatedAt?: T;
   createdAt?: T;
-  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

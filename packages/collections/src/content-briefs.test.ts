@@ -53,11 +53,10 @@ describe('ContentBriefs collection', () => {
     }
   });
 
-  it('versioning is enabled with drafts and max 25', () => {
-    expect(ContentBriefs.versions).toBeDefined();
-    if (typeof ContentBriefs.versions === 'object') {
-      expect(ContentBriefs.versions.drafts).toBe(true);
-      expect(ContentBriefs.versions.maxPerDoc).toBe(25);
-    }
+  it('does not enable versions/drafts (status field is the workflow)', () => {
+    // Adding `versions: { drafts: true }` would create a `_status` enum
+    // that collides with the `status` field's enum. The status field already
+    // models the workflow (suggested → approved → in_progress → completed).
+    expect(ContentBriefs.versions).toBeUndefined();
   });
 });
