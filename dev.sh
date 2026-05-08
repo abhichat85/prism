@@ -96,12 +96,17 @@ colima_ready() {
 }
 
 if ! colima_ready; then
-  if colima status 2>&1 | grep -q "running"; then
-    # Running but socket not ready yet — just wait
+  COLIMA_STATUS=$(colima status 2>&1 || true)
+  if echo "$COLIMA_STATUS" | grep -q "running"; then
     info "Colima is starting up..."
+  elif echo "$COLIMA_STATUS" | grep -q "not exist\|no such"; then
+    # First ever run — create the instance
+    info "Creating Colima VM (first run — downloads a small disk image)..."
+    colima start --cpu 2 --memory 4 2>&1 | grep -E "info|warn|error" || true
   else
+    # Instance exists but is stopped — just start it
     info "Starting Colima..."
-    colima start --cpu 2 --memory 4 --disk 60 2>&1 | grep -v "^$" || true
+    colima start 2>&1 | grep -E "info|warn|error" || true
   fi
 
   ELAPSED=0
@@ -110,7 +115,8 @@ if ! colima_ready; then
     ELAPSED=$((ELAPSED + 1))
     if (( ELAPSED > 60 )); then
       echo ""
-      error "Colima did not start within 60 s. Run 'colima start' manually and retry."
+      error "Colima did not start within 60 s."
+      error "Try: colima delete && colima start --cpu 2 --memory 4"
       exit 1
     fi
     printf "."

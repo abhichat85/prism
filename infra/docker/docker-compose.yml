@@ -1,6 +1,7 @@
 services:
   postgres:
     image: pgvector/pgvector:pg16
+    platform: linux/arm64   # Apple Silicon — prevents amd64 exec format error
     restart: unless-stopped
     environment:
       POSTGRES_USER: prism
