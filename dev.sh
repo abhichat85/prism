@@ -3,16 +3,15 @@
 # PRISM — local dev launcher
 #
 # Starts everything you need in one shot:
-#   1. Colima (lightweight container runtime — replaces Docker Desktop)
-#   2. Postgres (pgvector) via Docker Compose
-#   3. packages/core, packages/test, packages/types  — tsup watch
-#   4. apps/cms     — Payload CMS  (auto-detects free port from 3000)
-#   5. apps/marketing — Next.js site (auto-detects free port from 3001)
+#   1. Local Postgres 17 (Homebrew) — no Docker required
+#   2. packages/core, packages/test, packages/types  — tsup watch
+#   3. apps/cms     — Payload CMS  (auto-detects free port from 3000)
+#   4. apps/marketing — Next.js site (auto-detects free port from 3001)
 #
 # Usage:
 #   ./dev.sh          # start everything
-#   ./dev.sh --clean  # wipe Postgres volume first, then start
-#   ./dev.sh --stop   # stop Postgres + Colima
+#   ./dev.sh --clean  # drop & recreate the prism DB, then start
+#   ./dev.sh --stop   # stop the Homebrew Postgres service
 # =============================================================================
 set -euo pipefail
 
@@ -27,7 +26,20 @@ error()   { echo -e "${RED}${BOLD}[prism]${NC} $*" >&2; }
 divider() { echo -e "${CYAN}────────────────────────────────────────────────────${NC}"; }
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-COMPOSE_FILE="$REPO/infra/docker/docker-compose.yml"
+
+# ── Postgres config ───────────────────────────────────────────────────────────
+# We use the Homebrew-installed Postgres 17 (already on your machine).
+# It runs on port 5434 (to avoid clashing with any other pg on 5432).
+PG_VERSION=17
+PG_BIN="/opt/homebrew/opt/postgresql@${PG_VERSION}/bin"
+PG_DATA="/opt/homebrew/var/postgresql@${PG_VERSION}"
+PG_PORT=5434
+PG_HOST=127.0.0.1
+PG_SUPERUSER="${USER}"          # your macOS username — the brew pg superuser
+PRISM_DB=prism
+PRISM_USER=prism
+PRISM_PASS=prism
+DATABASE_URI="postgresql://${PRISM_USER}:${PRISM_PASS}@${PG_HOST}:${PG_PORT}/${PRISM_DB}"
 
 # ── handle flags ─────────────────────────────────────────────────────────────
 CLEAN=false; STOP=false
@@ -37,8 +49,8 @@ for arg in "$@"; do
     --stop)  STOP=true  ;;
     --help|-h)
       echo "Usage: ./dev.sh [--clean] [--stop]"
-      echo "  --clean  Wipe Postgres volume and start fresh"
-      echo "  --stop   Stop Postgres container and Colima VM"
+      echo "  --clean  Drop and recreate the prism database"
+      echo "  --stop   Stop the Homebrew Postgres service"
       exit 0 ;;
     *) error "Unknown flag: $arg"; exit 1 ;;
   esac
@@ -46,16 +58,14 @@ done
 
 # ── --stop ────────────────────────────────────────────────────────────────────
 if $STOP; then
-  info "Stopping Postgres..."
-  docker compose -f "$COMPOSE_FILE" down 2>/dev/null || true
-  info "Stopping Colima..."
-  colima stop 2>/dev/null || true
+  info "Stopping Postgres ${PG_VERSION}..."
+  brew services stop "postgresql@${PG_VERSION}" 2>/dev/null || \
+    "${PG_BIN}/pg_ctl" -D "$PG_DATA" stop -m fast 2>/dev/null || true
   success "Done. Kill any running 'pnpm dev' processes manually if needed."
   exit 0
 fi
 
 # ── port finder ───────────────────────────────────────────────────────────────
-# Returns the first port >= $1 that nothing is currently listening on.
 free_port() {
   local p=$1
   while lsof -iTCP:"$p" -sTCP:LISTEN -n -P &>/dev/null 2>&1; do
@@ -76,10 +86,15 @@ check_cmd() {
   fi
 }
 
-check_cmd colima "Install via Homebrew: brew install colima docker docker-compose"
-check_cmd docker "Install via Homebrew: brew install docker"
-check_cmd node   "Install Node.js 20+ → https://nodejs.org"
-check_cmd pnpm   "Run: npm install -g pnpm"
+check_cmd node "Install Node.js 20+ → https://nodejs.org"
+check_cmd pnpm "Run: npm install -g pnpm"
+check_cmd brew "Install Homebrew → https://brew.sh"
+
+if [[ ! -x "${PG_BIN}/pg_isready" ]]; then
+  error "PostgreSQL ${PG_VERSION} not found at ${PG_BIN}"
+  error "Install with: brew install postgresql@${PG_VERSION}"
+  exit 1
+fi
 
 NODE_MAJOR=$(node -e "process.stdout.write(process.versions.node.split('.')[0])")
 if (( NODE_MAJOR < 20 )); then
@@ -87,49 +102,81 @@ if (( NODE_MAJOR < 20 )); then
   exit 1
 fi
 
-# ── ensure Colima is running ──────────────────────────────────────────────────
-COLIMA_SOCK="$HOME/.colima/default/docker.sock"
-
-colima_ready() {
-  [[ -S "$COLIMA_SOCK" ]] && \
-    curl -sf --max-time 2 --unix-socket "$COLIMA_SOCK" http://localhost/_ping &>/dev/null
+# ── ensure Postgres is running ────────────────────────────────────────────────
+pg_ready() {
+  "${PG_BIN}/pg_isready" -h "$PG_HOST" -p "$PG_PORT" -U "$PG_SUPERUSER" -q 2>/dev/null
 }
 
-if ! colima_ready; then
-  COLIMA_STATUS=$(colima status 2>&1 || true)
-  if echo "$COLIMA_STATUS" | grep -q "running"; then
-    info "Colima is starting up..."
-  elif echo "$COLIMA_STATUS" | grep -q "not exist\|no such"; then
-    # First ever run — create the instance
-    info "Creating Colima VM (first run — downloads a small disk image)..."
-    colima start --cpu 2 --memory 4 2>&1 | grep -E "info|warn|error" || true
+if ! pg_ready; then
+  info "Starting PostgreSQL ${PG_VERSION}..."
+  # Try brew services first; fall back to pg_ctl for environments without launchd
+  if brew services start "postgresql@${PG_VERSION}" 2>/dev/null; then
+    : # brew services handles it
   else
-    # Instance exists but is stopped — just start it
-    info "Starting Colima..."
-    colima start 2>&1 | grep -E "info|warn|error" || true
+    "${PG_BIN}/pg_ctl" -D "$PG_DATA" -l "$PG_DATA/postgresql.log" start 2>/dev/null || true
   fi
 
   ELAPSED=0
-  printf "  Waiting for Colima"
-  until colima_ready; do
+  printf "  Waiting for Postgres"
+  until pg_ready; do
     ELAPSED=$((ELAPSED + 1))
-    if (( ELAPSED > 60 )); then
+    if (( ELAPSED > 20 )); then
       echo ""
-      error "Colima did not start within 60 s."
-      error "Try: colima delete && colima start --cpu 2 --memory 4"
+      error "Postgres did not start within 20s."
+      error "Try manually: brew services start postgresql@${PG_VERSION}"
       exit 1
     fi
     printf "."
     sleep 1
   done
   echo ""
-  success "Colima ready (took ${ELAPSED}s)"
+  success "PostgreSQL ${PG_VERSION} started (took ${ELAPSED}s)"
+else
+  success "PostgreSQL ${PG_VERSION} already running on port ${PG_PORT}"
 fi
 
-# Point Docker CLI at Colima's socket (not /var/run/docker.sock)
-export DOCKER_HOST="unix://${COLIMA_SOCK}"
+# ── psql helper (runs as superuser, no password needed for trust auth) ────────
+pg() {
+  "${PG_BIN}/psql" -h "$PG_HOST" -p "$PG_PORT" -U "$PG_SUPERUSER" -d postgres \
+    --no-psqlrc -tAq "$@" 2>/dev/null
+}
 
-success "Prerequisites OK (node v$(node -v | tr -d v), pnpm $(pnpm -v), colima $(colima version 2>/dev/null | head -1 | awk '{print $3}'))"
+pg_db() {
+  "${PG_BIN}/psql" -h "$PG_HOST" -p "$PG_PORT" -U "$PG_SUPERUSER" -d "$PRISM_DB" \
+    --no-psqlrc -tAq "$@" 2>/dev/null
+}
+
+# ── --clean: drop the DB ──────────────────────────────────────────────────────
+if $CLEAN; then
+  warn "--clean: dropping database '${PRISM_DB}'..."
+  pg -c "DROP DATABASE IF EXISTS ${PRISM_DB};" || true
+fi
+
+# ── ensure prism user exists ──────────────────────────────────────────────────
+USER_EXISTS=$(pg -c "SELECT 1 FROM pg_roles WHERE rolname='${PRISM_USER}';" 2>/dev/null || true)
+if [[ "$USER_EXISTS" != "1" ]]; then
+  info "Creating Postgres user '${PRISM_USER}'..."
+  pg -c "CREATE ROLE ${PRISM_USER} WITH LOGIN PASSWORD '${PRISM_PASS}';"
+fi
+
+# ── ensure prism database exists ──────────────────────────────────────────────
+DB_EXISTS=$(pg -c "SELECT 1 FROM pg_database WHERE datname='${PRISM_DB}';" 2>/dev/null || true)
+if [[ "$DB_EXISTS" != "1" ]]; then
+  info "Creating database '${PRISM_DB}'..."
+  pg -c "CREATE DATABASE ${PRISM_DB} OWNER ${PRISM_USER};"
+  info "Enabling extensions (vector, uuid-ossp, pg_trgm)..."
+  pg_db -c "CREATE EXTENSION IF NOT EXISTS vector;"
+  pg_db -c "CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";"
+  pg_db -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
+  success "Database '${PRISM_DB}' ready with all extensions"
+else
+  # Ensure extensions exist even on pre-existing DB
+  pg_db -c "CREATE EXTENSION IF NOT EXISTS vector;" 2>/dev/null || true
+  pg_db -c "CREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";" 2>/dev/null || true
+  pg_db -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;" 2>/dev/null || true
+fi
+
+success "Prerequisites OK (node v$(node -v | tr -d v), pnpm $(pnpm -v), pg$(${PG_BIN}/postgres --version | awk '{print $NF}'))"
 
 # ── env files ─────────────────────────────────────────────────────────────────
 setup_env() {
@@ -144,6 +191,23 @@ setup_env "$REPO/.env.local"                "$REPO/.env.example"                
 setup_env "$REPO/apps/cms/.env.local"       "$REPO/apps/cms/.env.example"       "CMS .env.local"
 setup_env "$REPO/apps/marketing/.env.local" "$REPO/apps/marketing/.env.example" "Marketing .env.local"
 
+# ── patch DATABASE_URI in CMS env to point at local Postgres ─────────────────
+# Overwrite only the DATABASE_URI line so everything else the user configured
+# in .env.local is preserved.
+patch_db_uri() {
+  local envfile="$1"
+  if grep -q "^DATABASE_URI=" "$envfile" 2>/dev/null; then
+    # Replace existing line
+    sed -i.bak "s|^DATABASE_URI=.*|DATABASE_URI=${DATABASE_URI}|" "$envfile" && rm -f "${envfile}.bak"
+  else
+    # Append if not present
+    echo "DATABASE_URI=${DATABASE_URI}" >> "$envfile"
+  fi
+}
+
+patch_db_uri "$REPO/apps/cms/.env.local"
+patch_db_uri "$REPO/.env.local"
+
 # ── detect free ports ─────────────────────────────────────────────────────────
 info "Scanning for available ports..."
 
@@ -152,31 +216,6 @@ export MARKETING_PORT
 
 CMS_PORT=$(free_port 3000)
 MARKETING_PORT=$(free_port $((CMS_PORT + 1)))
-
-# ── Postgres via Docker Compose ───────────────────────────────────────────────
-if $CLEAN; then
-  warn "--clean: wiping Postgres volume..."
-  docker compose -f "$COMPOSE_FILE" down -v 2>/dev/null || true
-fi
-
-info "Starting Postgres (pgvector:pg16) on port 5433..."
-docker compose -f "$COMPOSE_FILE" up -d
-
-info "Waiting for Postgres to be ready..."
-RETRIES=30
-until docker compose -f "$COMPOSE_FILE" exec -T postgres \
-      pg_isready -U prism -d prism -q 2>/dev/null; do
-  RETRIES=$((RETRIES - 1))
-  if (( RETRIES == 0 )); then
-    error "Postgres did not become ready in time."
-    error "Debug: docker compose -f infra/docker/docker-compose.yml logs"
-    exit 1
-  fi
-  printf "."
-  sleep 1
-done
-echo ""
-success "Postgres is ready on localhost:5433"
 
 # ── install deps ──────────────────────────────────────────────────────────────
 if [[ ! -d "$REPO/node_modules" ]]; then
@@ -192,14 +231,13 @@ echo ""
 echo -e "  ${GREEN}●${NC} CMS (Payload)   → ${BOLD}http://localhost:${CMS_PORT}${NC}"
 echo -e "  ${GREEN}●${NC} CMS Admin       → ${BOLD}http://localhost:${CMS_PORT}/admin${NC}"
 echo -e "  ${GREEN}●${NC} Marketing site  → ${BOLD}http://localhost:${MARKETING_PORT}${NC}"
-echo -e "  ${CYAN}●${NC} Postgres        → ${BOLD}localhost:5433${NC}  (prism / prism)"
+echo -e "  ${CYAN}●${NC} Postgres        → ${BOLD}${PG_HOST}:${PG_PORT}${NC}  (${PRISM_USER} / ${PRISM_PASS})"
 echo ""
 echo -e "  ${YELLOW}Tip:${NC} First CMS boot is slow — Payload runs DB migrations on startup."
-echo -e "  ${YELLOW}Tip:${NC} Press ${BOLD}Ctrl+C${NC} to stop dev servers (Postgres + Colima keep running)."
-echo -e "  ${YELLOW}Tip:${NC} Run ${BOLD}./dev.sh --stop${NC} to also tear down Postgres and Colima."
+echo -e "  ${YELLOW}Tip:${NC} Press ${BOLD}Ctrl+C${NC} to stop dev servers (Postgres keeps running)."
+echo -e "  ${YELLOW}Tip:${NC} Run ${BOLD}./dev.sh --stop${NC} to also stop Postgres."
+echo -e "  ${YELLOW}Tip:${NC} Run ${BOLD}./dev.sh --clean${NC} to wipe and recreate the DB."
 echo ""
 divider
 
-# DOCKER_HOST is already exported above — docker compose and turbo child
-# processes inherit it and talk to Colima's socket automatically.
 exec pnpm --dir "$REPO" dev
