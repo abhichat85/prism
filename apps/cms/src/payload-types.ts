@@ -257,6 +257,30 @@ export interface Tenant {
    * Cron expression for the daily strategy scan (default 06:00 UTC).
    */
   strategyScanCron?: string | null;
+  /**
+   * Resend API key for sending newsletters.
+   */
+  resendApiKey?: string | null;
+  /**
+   * Sender email for newsletters (default: newsletter@domain).
+   */
+  fromEmail?: string | null;
+  /**
+   * Sender name for newsletters (default: tenant name).
+   */
+  fromName?: string | null;
+  /**
+   * Reply-to address for newsletters.
+   */
+  replyToEmail?: string | null;
+  /**
+   * Per-tenant Sentry DSN for error tracking (optional, falls back to global).
+   */
+  sentryDsn?: string | null;
+  /**
+   * Auto-distribute content to social platforms on publish.
+   */
+  autoDistribute?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -359,6 +383,28 @@ export interface Author {
     github?: string | null;
     website?: string | null;
   };
+  totpSecret?: string | null;
+  /**
+   * Whether 2FA is enabled for this account.
+   */
+  totpEnabled?: boolean | null;
+  totpRecoveryCodes?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  /**
+   * Email me when content enters review.
+   */
+  notifyOnReviewReady?: boolean | null;
+  /**
+   * Email me when content is published.
+   */
+  notifyOnPublished?: boolean | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -437,6 +483,30 @@ export interface Post {
    * Auto-calculated from body word count.
    */
   readingTime?: number | null;
+  /**
+   * Alternative headlines from the Headline Agent for A/B testing.
+   */
+  headlineVariants?:
+    | {
+        title: string;
+        /**
+         * Agent self-score (0-100).
+         */
+        score?: number | null;
+        isWinner?: boolean | null;
+        impressions?: number | null;
+        clicks?: number | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * ISO 639-1 language code for this document.
+   */
+  locale?: ('en' | 'es' | 'fr' | 'de' | 'ja' | 'pt' | 'zh' | 'ko' | 'it' | 'nl') | null;
+  /**
+   * The original post this was translated from (set by Translator agent).
+   */
+  translatedFrom?: (number | null) | Post;
   /**
    * Editorial review status. Must be "Approved" before publishing.
    */
@@ -1129,6 +1199,12 @@ export interface TenantsSelect<T extends boolean = true> {
   agentConfig?: T;
   dailyStrategyScan?: T;
   strategyScanCron?: T;
+  resendApiKey?: T;
+  fromEmail?: T;
+  fromName?: T;
+  replyToEmail?: T;
+  sentryDsn?: T;
+  autoDistribute?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1151,6 +1227,11 @@ export interface AuthorsSelect<T extends boolean = true> {
         github?: T;
         website?: T;
       };
+  totpSecret?: T;
+  totpEnabled?: T;
+  totpRecoveryCodes?: T;
+  notifyOnReviewReady?: T;
+  notifyOnPublished?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -1263,6 +1344,18 @@ export interface PostsSelect<T extends boolean = true> {
   tags?: T;
   featuredImage?: T;
   readingTime?: T;
+  headlineVariants?:
+    | T
+    | {
+        title?: T;
+        score?: T;
+        isWinner?: T;
+        impressions?: T;
+        clicks?: T;
+        id?: T;
+      };
+  locale?: T;
+  translatedFrom?: T;
   reviewStatus?: T;
   publishedAt?: T;
   seoTitle?: T;
