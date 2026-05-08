@@ -3,15 +3,16 @@
 # PRISM — local dev launcher
 #
 # Starts everything you need in one shot:
-#   1. Postgres (pgvector) via Docker Compose
-#   2. packages/core, packages/test, packages/types  — tsup watch
-#   3. apps/cms     — Payload CMS  (auto-detects free port from 3000)
-#   4. apps/marketing — Next.js site (auto-detects free port from 3001)
+#   1. Colima (lightweight container runtime — replaces Docker Desktop)
+#   2. Postgres (pgvector) via Docker Compose
+#   3. packages/core, packages/test, packages/types  — tsup watch
+#   4. apps/cms     — Payload CMS  (auto-detects free port from 3000)
+#   5. apps/marketing — Next.js site (auto-detects free port from 3001)
 #
 # Usage:
 #   ./dev.sh          # start everything
 #   ./dev.sh --clean  # wipe Postgres volume first, then start
-#   ./dev.sh --stop   # stop Postgres container
+#   ./dev.sh --stop   # stop Postgres + Colima
 # =============================================================================
 set -euo pipefail
 
@@ -37,7 +38,7 @@ for arg in "$@"; do
     --help|-h)
       echo "Usage: ./dev.sh [--clean] [--stop]"
       echo "  --clean  Wipe Postgres volume and start fresh"
-      echo "  --stop   Stop Postgres container"
+      echo "  --stop   Stop Postgres container and Colima VM"
       exit 0 ;;
     *) error "Unknown flag: $arg"; exit 1 ;;
   esac
@@ -46,7 +47,9 @@ done
 # ── --stop ────────────────────────────────────────────────────────────────────
 if $STOP; then
   info "Stopping Postgres..."
-  docker compose -f "$COMPOSE_FILE" down
+  docker compose -f "$COMPOSE_FILE" down 2>/dev/null || true
+  info "Stopping Colima..."
+  colima stop 2>/dev/null || true
   success "Done. Kill any running 'pnpm dev' processes manually if needed."
   exit 0
 fi
@@ -73,9 +76,10 @@ check_cmd() {
   fi
 }
 
-check_cmd docker  "Install Docker Desktop → https://docs.docker.com/desktop/"
-check_cmd node    "Install Node.js 20+ → https://nodejs.org"
-check_cmd pnpm    "Run: npm install -g pnpm"
+check_cmd colima "Install via Homebrew: brew install colima docker docker-compose"
+check_cmd docker "Install via Homebrew: brew install docker"
+check_cmd node   "Install Node.js 20+ → https://nodejs.org"
+check_cmd pnpm   "Run: npm install -g pnpm"
 
 NODE_MAJOR=$(node -e "process.stdout.write(process.versions.node.split('.')[0])")
 if (( NODE_MAJOR < 20 )); then
@@ -83,43 +87,43 @@ if (( NODE_MAJOR < 20 )); then
   exit 1
 fi
 
-# docker info hangs when the socket exists but the daemon isn't ready yet.
-# Use curl with a hard 2-second timeout against Docker's /_ping endpoint instead.
-docker_ready() {
-  curl -sf --max-time 2 --unix-socket /var/run/docker.sock \
-    http://localhost/_ping &>/dev/null
+# ── ensure Colima is running ──────────────────────────────────────────────────
+COLIMA_SOCK="$HOME/.colima/default/docker.sock"
+
+colima_ready() {
+  [[ -S "$COLIMA_SOCK" ]] && \
+    curl -sf --max-time 2 --unix-socket "$COLIMA_SOCK" http://localhost/_ping &>/dev/null
 }
 
-if ! docker_ready; then
-  info "Docker not responding — launching Docker Desktop..."
-  info "(First launch can take 60–120 s on a MacBook Air — hang tight)"
-  open -a Docker
-  # Poll every second, up to 180 s
-  DOCKER_WAIT=180
+if ! colima_ready; then
+  if colima status 2>&1 | grep -q "running"; then
+    # Running but socket not ready yet — just wait
+    info "Colima is starting up..."
+  else
+    info "Starting Colima..."
+    colima start --cpu 2 --memory 4 --disk 60 2>&1 | grep -v "^$" || true
+  fi
+
   ELAPSED=0
-  printf "  Waiting for Docker"
-  until docker_ready; do
-    DOCKER_WAIT=$((DOCKER_WAIT - 1))
+  printf "  Waiting for Colima"
+  until colima_ready; do
     ELAPSED=$((ELAPSED + 1))
-    if (( DOCKER_WAIT == 0 )); then
+    if (( ELAPSED > 60 )); then
       echo ""
-      error "Docker did not start within 3 min."
-      error "Open Docker Desktop manually, wait for the whale icon to stop animating, then re-run ./dev.sh"
+      error "Colima did not start within 60 s. Run 'colima start' manually and retry."
       exit 1
     fi
-    # Print a newline + reminder every 20 s so it doesn't look frozen
-    if (( ELAPSED % 20 == 0 )); then
-      printf "\n  Still waiting (${ELAPSED}s elapsed)..."
-    else
-      printf "."
-    fi
+    printf "."
     sleep 1
   done
   echo ""
-  success "Docker Desktop is up (took ${ELAPSED}s)"
+  success "Colima ready (took ${ELAPSED}s)"
 fi
 
-success "Prerequisites OK (node v$(node -v | tr -d v), pnpm $(pnpm -v))"
+# Point Docker CLI at Colima's socket (not /var/run/docker.sock)
+export DOCKER_HOST="unix://${COLIMA_SOCK}"
+
+success "Prerequisites OK (node v$(node -v | tr -d v), pnpm $(pnpm -v), colima $(colima version 2>/dev/null | head -1 | awk '{print $3}'))"
 
 # ── env files ─────────────────────────────────────────────────────────────────
 setup_env() {
@@ -141,7 +145,6 @@ export CMS_PORT
 export MARKETING_PORT
 
 CMS_PORT=$(free_port 3000)
-# Marketing starts its scan from one above CMS to avoid racing for the same port
 MARKETING_PORT=$(free_port $((CMS_PORT + 1)))
 
 # ── Postgres via Docker Compose ───────────────────────────────────────────────
@@ -186,11 +189,11 @@ echo -e "  ${GREEN}●${NC} Marketing site  → ${BOLD}http://localhost:${MARKET
 echo -e "  ${CYAN}●${NC} Postgres        → ${BOLD}localhost:5433${NC}  (prism / prism)"
 echo ""
 echo -e "  ${YELLOW}Tip:${NC} First CMS boot is slow — Payload runs DB migrations on startup."
-echo -e "  ${YELLOW}Tip:${NC} Press ${BOLD}Ctrl+C${NC} to stop dev servers (Postgres keeps running)."
-echo -e "  ${YELLOW}Tip:${NC} Run ${BOLD}./dev.sh --stop${NC} to also tear down Postgres."
+echo -e "  ${YELLOW}Tip:${NC} Press ${BOLD}Ctrl+C${NC} to stop dev servers (Postgres + Colima keep running)."
+echo -e "  ${YELLOW}Tip:${NC} Run ${BOLD}./dev.sh --stop${NC} to also tear down Postgres and Colima."
 echo ""
 divider
 
-# CMS_PORT and MARKETING_PORT are exported above — turbo inherits them,
-# and each app's scripts/dev.mjs reads its respective env var.
+# DOCKER_HOST is already exported above — docker compose and turbo child
+# processes inherit it and talk to Colima's socket automatically.
 exec pnpm --dir "$REPO" dev
