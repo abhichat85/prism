@@ -191,27 +191,32 @@ setup_env "$REPO/.env.local"                "$REPO/.env.example"                
 setup_env "$REPO/apps/cms/.env.local"       "$REPO/apps/cms/.env.example"       "CMS .env.local"
 setup_env "$REPO/apps/marketing/.env.local" "$REPO/apps/marketing/.env.example" "Marketing .env.local"
 
-# ── patch DATABASE_URI in env files to point at local Postgres ──────────────
-# Overwrites only the DATABASE_URI line. Works on regular files AND symlinks
-# (apps/cms/.env.local is a symlink to ../../.env.local in this repo).
-patch_db_uri() {
-  local envfile="$1"
+# ── patch a single KEY=VALUE line in an env file ─────────────────────────────
+# Works on regular files AND symlinks (apps/cms/.env.local → ../../.env.local).
+# Usage: patch_env_var <file> <KEY> <value>
+patch_env_var() {
+  local envfile="$1" key="$2" value="$3"
   [[ -e "$envfile" ]] || return 0
 
-  if grep -q "^DATABASE_URI=" "$envfile" 2>/dev/null; then
+  if grep -q "^${key}=" "$envfile" 2>/dev/null; then
     local current
-    current=$(grep "^DATABASE_URI=" "$envfile" | head -1 | cut -d= -f2-)
-    [[ "$current" == "$DATABASE_URI" ]] && return 0   # already correct
+    current=$(grep "^${key}=" "$envfile" | head -1 | cut -d= -f2-)
+    [[ "$current" == "$value" ]] && return 0   # already correct
 
     local tmp
     tmp=$(mktemp)
-    sed "s|^DATABASE_URI=.*|DATABASE_URI=${DATABASE_URI}|" "$envfile" > "$tmp"
+    # Use | as delimiter to avoid conflicts with URL slashes
+    sed "s|^${key}=.*|${key}=${value}|" "$envfile" > "$tmp"
     # `cat > file` writes through symlinks without breaking them
     cat "$tmp" > "$envfile"
     rm -f "$tmp"
   else
-    echo "DATABASE_URI=${DATABASE_URI}" >> "$envfile"
+    echo "${key}=${value}" >> "$envfile"
   fi
+}
+
+patch_db_uri() {
+  patch_env_var "$1" "DATABASE_URI" "$DATABASE_URI"
 }
 
 # Resolve to absolute paths (and deduplicate symlinks pointing at the same file).
@@ -245,6 +250,22 @@ export MARKETING_PORT
 # CMS (Payload admin + product) sits at :3001.
 MARKETING_PORT=$(free_port 3000)
 CMS_PORT=$(free_port $((MARKETING_PORT + 1)))
+
+# ── patch URLs so CTA and server-side fetches hit the right ports ─────────────
+# marketing .env.local: CTA button + server-side CMS fetch
+patch_env_var "$REPO/apps/marketing/.env.local" \
+  "NEXT_PUBLIC_CMS_URL" "http://localhost:${CMS_PORT}/dashboard"
+patch_env_var "$REPO/apps/marketing/.env.local" \
+  "PRISM_BASE_URL" "http://localhost:${CMS_PORT}"
+
+# root .env.local (CMS reads NEXT_PUBLIC_MARKETING_URL for the anon redirect)
+CMS_ENV_REAL=$(resolve_path "$REPO/.env.local")
+patch_env_var "$CMS_ENV_REAL" \
+  "NEXT_PUBLIC_MARKETING_URL" "http://localhost:${MARKETING_PORT}"
+patch_env_var "$CMS_ENV_REAL" \
+  "PAYLOAD_PUBLIC_SERVER_URL" "http://localhost:${CMS_PORT}"
+
+success "URLs patched → CMS :${CMS_PORT}, Marketing :${MARKETING_PORT}"
 
 # ── install deps ──────────────────────────────────────────────────────────────
 if [[ ! -d "$REPO/node_modules" ]]; then
