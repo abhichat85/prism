@@ -1,10 +1,17 @@
 import { ProductFamilyStrip } from '@/components/layout/ProductFamilyStrip';
 import { Hero } from '@/components/sections/Hero';
-import { SocialProofStrip } from '@/components/sections/SocialProofStrip';
-import { FeaturesGrid } from '@/components/sections/FeaturesGrid';
-import { HowItWorks } from '@/components/sections/HowItWorks';
-import { LiveWidget, type LiveWidgetPost } from '@/components/sections/LiveWidget';
+import { PainPoints } from '@/components/sections/PainPoints';
+import { ClientLogos } from '@/components/sections/ClientLogos';
+import { AgentPipeline } from '@/components/sections/AgentPipeline';
+import { WhileYouSleep } from '@/components/sections/WhileYouSleep';
+import { TheNumbers } from '@/components/sections/TheNumbers';
+import { FirstWeek } from '@/components/sections/FirstWeek';
+import { BentoFeatures } from '@/components/sections/BentoFeatures';
+import { BeforeAfter } from '@/components/sections/BeforeAfter';
 import { Testimonials } from '@/components/sections/Testimonials';
+import { LiveWidget, type LiveWidgetPost } from '@/components/sections/LiveWidget';
+import { PersonaTabs } from '@/components/sections/PersonaTabs';
+import { PricingPreview } from '@/components/sections/PricingPreview';
 import { CtaBand } from '@/components/sections/CtaBand';
 import { prism } from '@/lib/prism-client';
 
@@ -22,23 +29,28 @@ async function fetchLatestPosts(): Promise<LiveWidgetPost[]> {
       readingTime: p.readingTime,
     }));
   } catch {
-    // PRISM unavailable — gracefully empty (still a working page)
     return [];
   }
 }
 
 export default async function HomePage() {
   const posts = await fetchLatestPosts();
-
   return (
     <>
       <ProductFamilyStrip active="prism" />
       <Hero />
-      <SocialProofStrip />
-      <FeaturesGrid />
-      <HowItWorks />
-      <LiveWidget posts={posts} />
+      <PainPoints />
+      <ClientLogos />
+      <AgentPipeline />
+      <WhileYouSleep />
+      <TheNumbers />
+      <FirstWeek />
+      <BentoFeatures />
+      <BeforeAfter />
       <Testimonials />
+      <LiveWidget posts={posts} />
+      <PersonaTabs />
+      <PricingPreview />
       <CtaBand />
     </>
   );
