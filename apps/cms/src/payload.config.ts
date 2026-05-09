@@ -49,6 +49,13 @@ export default buildConfig({
     user: 'authors',
     importMap: { baseDir: path.resolve(dirname) },
     meta: { titleSuffix: '— PRISM' },
+    components: {
+      graphics: {
+        Logo: '/components/admin/PrismLogo',
+        Icon: '/components/admin/PrismLogo',
+      },
+      actions: ['/components/admin/BackToDashboard'],
+    },
     livePreview: {
       breakpoints: [
         { label: 'Mobile', name: 'mobile', width: 375, height: 667 },
