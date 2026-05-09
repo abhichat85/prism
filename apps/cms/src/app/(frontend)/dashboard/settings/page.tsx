@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Topbar } from '../_components/Topbar';
+import { WebhookForm } from './WebhookForm';
 
 export const metadata = { title: 'Settings · PRISM' };
 
@@ -107,15 +108,7 @@ const sections: SettingsSection[] = [
     id: 'webhooks',
     label: 'Webhooks',
     description: 'Push content events to external endpoints on publish, update, delete.',
-    content: (
-      <div>
-        <div className="empty-state" style={{ padding: '32px 20px' }}>
-          <h3>No webhooks configured</h3>
-          <p>Webhooks fire when content is published, updated, or deleted. Add one to connect to Zapier, Make, or a custom endpoint.</p>
-          <button type="button" className="btn btn--primary">+ Add webhook</button>
-        </div>
-      </div>
-    ),
+    content: <WebhookForm />,
   },
   {
     id: 'domains',

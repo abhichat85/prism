@@ -46,6 +46,7 @@ async function getBriefs(status?: string) {
       status?: string;
       updatedAt?: string;
       keywords?: { keyword: string }[];
+      source?: string;
     }>;
   } catch {
     return [];
@@ -106,9 +107,10 @@ export default async function BriefsPage({
           </div>
         ) : (
           <div className="dash-table">
-            <div className="dash-table__head">
+            <div className="dash-table__head" style={{ gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr' }}>
               <div>Title</div>
               <div>Status</div>
+              <div>Author</div>
               <div>Keywords</div>
               <div>Updated</div>
             </div>
@@ -120,6 +122,7 @@ export default async function BriefsPage({
                   key={brief.id}
                   href={`/dashboard/briefs/${brief.id}`}
                   className="dash-table__row"
+                  style={{ gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr' }}
                 >
                   <div>
                     <div className="dash-table__title">{brief.title ?? 'Untitled'}</div>
@@ -128,6 +131,13 @@ export default async function BriefsPage({
                     <span className={`pill pill--${pillClass}`}>
                       {STATUS_LABELS[status] ?? status}
                     </span>
+                  </div>
+                  <div>
+                    {brief.source === 'strategy_agent' ? (
+                      <span className="pill pill--suggested" style={{ fontSize: 10 }}>🤖 Agent</span>
+                    ) : (
+                      <span className="dash-table__cell">Manual</span>
+                    )}
                   </div>
                   <div className="dash-table__cell">
                     {brief.keywords && brief.keywords.length > 0

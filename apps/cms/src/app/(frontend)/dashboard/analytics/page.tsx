@@ -3,6 +3,7 @@ import config from '@payload-config';
 import { Topbar } from '../_components/Topbar';
 import { KpiCard } from '../_components/KpiCard';
 import { ViewsChart, type ChartDatum } from './ViewsChart';
+import { PostBarChart, type PostDatum } from './PostBarChart';
 
 export const metadata = { title: 'Analytics · PRISM' };
 
@@ -10,6 +11,14 @@ const RANGE_OPTIONS = [
   { label: '7d', value: '7' },
   { label: '30d', value: '30' },
   { label: '90d', value: '90' },
+];
+
+const TYPE_FILTERS = [
+  { label: 'All types', value: undefined },
+  { label: 'Posts', value: 'posts' },
+  { label: 'Newsletters', value: 'newsletters' },
+  { label: 'Case Studies', value: 'case-studies' },
+  { label: 'Docs', value: 'docs' },
 ];
 
 type PerfDoc = {
@@ -22,6 +31,21 @@ type PerfDoc = {
   conversions?: number;
   measuredAt?: string;
 };
+
+type PillarItem = { name: string; weight: number; description?: string | null };
+
+function buildFilterHref(
+  base: Record<string, string | undefined>,
+  overrides: Record<string, string | undefined>,
+): string {
+  const merged = { ...base, ...overrides };
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(merged)) {
+    if (v !== undefined) params.set(k, v);
+  }
+  const qs = params.toString();
+  return `/dashboard/analytics${qs ? `?${qs}` : ''}`;
+}
 
 async function getAnalyticsData(days: number) {
   try {
@@ -69,6 +93,24 @@ async function getAnalyticsData(days: number) {
       .map(([date, vals]) => ({ date, ...vals }))
       .reverse();
 
+    // Group by post for bar chart — top 8
+    const postMap = new Map<string, PostDatum>();
+    for (const r of rows) {
+      const postTitle =
+        typeof r.post === 'object' && r.post !== null
+          ? ((r.post as { title?: string }).title ?? String((r.post as { id?: string | number }).id ?? 'Untitled'))
+          : String(r.post ?? 'Untitled');
+      const prev = postMap.get(postTitle) ?? { title: postTitle, views: 0, visitors: 0 };
+      postMap.set(postTitle, {
+        title: postTitle,
+        views: prev.views + (r.pageViews ?? 0),
+        visitors: prev.visitors + (r.uniqueVisitors ?? 0),
+      });
+    }
+    const postBarData: PostDatum[] = Array.from(postMap.values())
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 8);
+
     return {
       subscribersTotal: subscribers.totalDocs ?? 0,
       postsTotal: posts.totalDocs ?? 0,
@@ -78,6 +120,7 @@ async function getAnalyticsData(days: number) {
       totalConversions,
       recentRows: rows.slice(0, 20),
       chartData,
+      postBarData,
       hasData: rows.length > 0,
     };
   } catch {
@@ -90,8 +133,20 @@ async function getAnalyticsData(days: number) {
       totalConversions: 0,
       recentRows: [] as PerfDoc[],
       chartData: [] as ChartDatum[],
+      postBarData: [] as PostDatum[],
       hasData: false,
     };
+  }
+}
+
+async function getStrategyPillars(): Promise<PillarItem[]> {
+  try {
+    const payload = await getPayload({ config });
+    const result = await payload.find({ collection: 'strategy', limit: 1 });
+    const doc = result.docs[0] as { pillars?: PillarItem[] | null } | undefined;
+    return doc?.pillars ?? [];
+  } catch {
+    return [];
   }
 }
 
@@ -99,14 +154,29 @@ function fmtNum(n: number) {
   return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
 }
 
+function getPostId(post: PerfDoc['post']): string | number | null {
+  if (post == null) return null;
+  if (typeof post === 'object') return (post as { id?: string | number }).id ?? null;
+  return post;
+}
+
 export default async function AnalyticsPage({
   searchParams,
 }: {
-  searchParams?: { days?: string };
+  searchParams?: { days?: string; pillar?: string; type?: string };
 }) {
   const daysParam = searchParams?.days ?? '30';
   const days = [7, 30, 90].includes(Number(daysParam)) ? Number(daysParam) : 30;
-  const d = await getAnalyticsData(days);
+  const activePillar = searchParams?.pillar;
+  const activeType = searchParams?.type;
+
+  const currentParams: Record<string, string | undefined> = {
+    days: String(days),
+    pillar: activePillar,
+    type: activeType,
+  };
+
+  const [d, pillars] = await Promise.all([getAnalyticsData(days), getStrategyPillars()]);
 
   return (
     <>
@@ -118,7 +188,7 @@ export default async function AnalyticsPage({
             {RANGE_OPTIONS.map((opt) => (
               <a
                 key={opt.value}
-                href={`/dashboard/analytics?days=${opt.value}`}
+                href={buildFilterHref(currentParams, { days: opt.value })}
                 className={`dash-chip ${days === Number(opt.value) ? 'is-active' : ''}`}
               >
                 {opt.label}
@@ -128,6 +198,51 @@ export default async function AnalyticsPage({
         }
       />
       <div className="dash-content fade-in">
+        {/* Content type filter chips */}
+        <div className="dash-filter-bar">
+          {TYPE_FILTERS.map((opt) => (
+            <a
+              key={opt.value ?? 'all'}
+              href={buildFilterHref(currentParams, { type: opt.value })}
+              className={`dash-chip ${activeType === opt.value || (!activeType && opt.value === undefined) ? 'is-active' : ''}`}
+            >
+              {opt.label}
+            </a>
+          ))}
+        </div>
+
+        {/* Pillar filter chips */}
+        {pillars.length > 0 && (
+          <div className="dash-filter-bar">
+            <a
+              href={buildFilterHref(currentParams, { pillar: undefined })}
+              className={`dash-chip ${!activePillar ? 'is-active' : ''}`}
+            >
+              All pillars
+            </a>
+            {pillars.map((p) => (
+              <a
+                key={p.name}
+                href={buildFilterHref(currentParams, { pillar: p.name })}
+                className={`dash-chip ${activePillar === p.name ? 'is-active' : ''}`}
+              >
+                {p.name}
+              </a>
+            ))}
+          </div>
+        )}
+
+        {/* Pillar selected banner */}
+        {activePillar && (
+          <div className="ai-banner" style={{ marginBottom: 14 }}>
+            <span className="ai-banner__dot" aria-hidden />
+            <span className="ai-banner__text">
+              Pillar-level filtering will be available when content is tagged with strategy
+              pillars.
+            </span>
+          </div>
+        )}
+
         <div className="dash-kpis">
           <KpiCard
             label="Subscribers"
@@ -161,6 +276,18 @@ export default async function AnalyticsPage({
               <ViewsChart data={d.chartData} />
             </div>
 
+            {d.postBarData.length > 0 && (
+              <div
+                className="card"
+                style={{ marginTop: 0, marginBottom: 16, padding: '18px 18px 10px' }}
+              >
+                <div className="card-section-label" style={{ marginBottom: 12 }}>
+                  Top posts by views
+                </div>
+                <PostBarChart data={d.postBarData} />
+              </div>
+            )}
+
             <div className="dash-table">
               <div
                 className="dash-table__head"
@@ -178,11 +305,18 @@ export default async function AnalyticsPage({
                     ? ((row.post as { title?: string }).title ??
                       String((row.post as { id?: string | number }).id ?? '—'))
                     : String(row.post ?? '—');
+                const postId = getPostId(row.post);
+                const RowTag = postId != null ? 'a' : 'div';
+                const rowProps =
+                  postId != null
+                    ? { href: `/admin/collections/posts/${postId}` }
+                    : {};
                 return (
-                  <div
-                    key={row.id}
+                  <RowTag
+                    key={String(row.id)}
                     className="dash-table__row"
                     style={{ gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr' }}
+                    {...rowProps}
                   >
                     <div>
                       <div className="dash-table__title">{postTitle}</div>
@@ -197,7 +331,7 @@ export default async function AnalyticsPage({
                         ? new Date(row.measuredAt).toLocaleDateString()
                         : '—'}
                     </div>
-                  </div>
+                  </RowTag>
                 );
               })}
             </div>

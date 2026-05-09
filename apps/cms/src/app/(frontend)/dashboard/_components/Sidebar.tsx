@@ -41,7 +41,7 @@ function buildSections(briefBadge: number): NavSection[] {
  * Operator-shell sidebar. Accepts briefBadge count from the async layout.
  * Supports collapse toggle persisted via localStorage.
  */
-export function Sidebar({ briefBadge = 0 }: { briefBadge?: number }) {
+export function Sidebar({ briefBadge = 0, tenantName, tenantInitial }: { briefBadge?: number; tenantName?: string; tenantInitial?: string }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
 
@@ -63,7 +63,7 @@ export function Sidebar({ briefBadge = 0 }: { briefBadge?: number }) {
   return (
     <aside className="dash-sidebar" data-collapsed={collapsed ? 'true' : undefined}>
       <div className="dash-sidebar__top">
-        {!collapsed && <TenantSwitcher />}
+        {!collapsed && <TenantSwitcher tenantName={tenantName} tenantInitial={tenantInitial} />}
         <button
           type="button"
           className="dash-sidebar__collapse-btn"
@@ -111,6 +111,14 @@ export function Sidebar({ briefBadge = 0 }: { briefBadge?: number }) {
         >
           <span className="dash-sidebar__icon" aria-hidden>⚙️</span>
           {!collapsed && <span className="dash-sidebar__label">Settings</span>}
+        </Link>
+        <Link
+          href="/dashboard/settings?section=members"
+          className={`dash-sidebar__item ${pathname?.startsWith('/dashboard/settings') && pathname?.includes('members') ? 'is-active' : ''}`}
+          title={collapsed ? 'Account' : undefined}
+        >
+          <span className="dash-sidebar__icon" aria-hidden>👤</span>
+          {!collapsed && <span className="dash-sidebar__label">Account</span>}
         </Link>
         <Link
           href="/admin"

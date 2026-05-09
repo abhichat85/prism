@@ -113,3 +113,24 @@ a:hover,
 .pulse-back-link:hover {
   background: hsl(235 100% 65% / 0.2);
 }
+
+/* Lexical editor Pulse overrides */
+.lexical-editor .toolbar {
+  background: var(--theme-elevation-50) !important;
+  border-bottom-color: var(--theme-elevation-100) !important;
+}
+
+.lexical-editor .toolbar button:hover,
+.lexical-editor .toolbar button.active {
+  background: var(--theme-elevation-150) !important;
+  color: var(--theme-color-success-500) !important;
+}
+
+.lexical-editor .ContentEditable__root {
+  color: var(--theme-elevation-1000) !important;
+  caret-color: var(--theme-color-success-500) !important;
+}
+
+.lexical-editor .ContentEditable__root:focus {
+  outline-color: var(--theme-color-success-500) !important;
+}

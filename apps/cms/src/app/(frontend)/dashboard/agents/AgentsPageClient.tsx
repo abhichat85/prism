@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { AgentConfigModal } from './AgentConfigModal';
+import { runAgentAction } from './actions';
 
 type AgentDoc = {
   id: number;
@@ -48,6 +49,13 @@ const TYPE_LABELS: Record<string, string> = {
   distribution: 'Distribution',
 };
 
+const TYPE_STATS: Record<string, string[]> = {
+  'brief-writer': ['briefs Generated', 'approval Rate', 'avg Quality'],
+  research: ['sources Found', 'citations Used', 'avg Relevance'],
+  analytics: ['reports Run', 'anomalies Found', 'data Points'],
+  distribution: ['posts Shipped', 'channels Active', 'delivery Rate'],
+};
+
 function MetricsBlock({ metrics }: { metrics: Record<string, unknown> }) {
   const entries = Object.entries(metrics).filter(([, v]) => v !== null && v !== undefined);
   if (entries.length === 0) return null;
@@ -83,6 +91,7 @@ export function AgentsPageClient({
   TEMPLATE_AGENTS: TemplateAgent[];
 }) {
   const [modalAgent, setModalAgent] = useState<ModalAgent | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   const items: (AgentDoc | TemplateAgent)[] = showTemplates ? TEMPLATE_AGENTS : configured;
 
@@ -123,8 +132,19 @@ export function AgentsPageClient({
                 </span>
               </div>
 
-              {metrics && Object.keys(metrics).length > 0 && (
-                <MetricsBlock metrics={metrics} />
+              {!showTemplates && (
+                <div style={{ background: 'var(--surface-1)', borderRadius: 'var(--radius-md)', padding: '8px 12px', marginBottom: 12 }}>
+                  {(TYPE_STATS[type ?? ''] ?? ['runs', 'output', 'success Rate']).map((stat) => {
+                    const key = stat.replace(/\s+/g, '');
+                    const val = metrics?.[key] ?? metrics?.[stat] ?? '—';
+                    return (
+                      <div className="dash-side-row" key={stat} style={{ padding: '3px 0' }}>
+                        <span className="dash-side-row__k" style={{ textTransform: 'capitalize' }}>{stat}</span>
+                        <span className="dash-side-row__v">{String(val)}</span>
+                      </div>
+                    );
+                  })}
+                </div>
               )}
 
               {!showTemplates && doc.lastRunAt && (
@@ -164,8 +184,13 @@ export function AgentsPageClient({
                   {showTemplates ? 'Set up' : 'Configure'}
                 </button>
                 {!showTemplates && (
-                  <button type="button" className="btn btn--ghost">
-                    Run now
+                  <button
+                    type="button"
+                    className="btn btn--ghost"
+                    onClick={() => startTransition(() => runAgentAction(doc.id))}
+                    disabled={isPending}
+                  >
+                    {isPending ? '…' : 'Run now'}
                   </button>
                 )}
               </div>

@@ -30,7 +30,12 @@ export async function rejectBriefAction(id: number): Promise<void> {
 
 export async function saveBriefAction(
   id: number,
-  data: { title?: string; topic?: string; targetAudience?: string },
+  data: {
+    title?: string;
+    topic?: string;
+    targetAudience?: string;
+    keywords?: Array<{ keyword: string }>;
+  },
 ): Promise<void> {
   const payload = await getPayload({ config });
   await payload.update({

@@ -64,3 +64,15 @@ export async function saveAgentAction(
   revalidatePath('/dashboard/agents');
   revalidatePath('/dashboard/command');
 }
+
+export async function runAgentAction(id: number): Promise<void> {
+  const payload = await getPayload({ config });
+  await payload.update({
+    collection: 'agents-config',
+    id,
+    data: { status: 'running' as const, lastRunAt: new Date().toISOString() },
+    overrideAccess: true,
+  });
+  revalidatePath('/dashboard/agents');
+  revalidatePath('/dashboard/command');
+}

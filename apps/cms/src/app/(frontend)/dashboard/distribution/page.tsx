@@ -1,6 +1,7 @@
 import { getPayload } from 'payload';
 import config from '@payload-config';
 import { Topbar } from '../_components/Topbar';
+import { AddChannelButton } from './DistributionActions';
 
 export const metadata = { title: 'Distribution · PRISM' };
 
@@ -52,11 +53,7 @@ export default async function DistributionPage({
       <Topbar
         crumbs={[{ label: 'Content' }, { label: 'Distribution' }]}
         title="Distribution"
-        actions={
-          <button type="button" className="btn btn--primary">
-            + Channel
-          </button>
-        }
+        actions={<AddChannelButton />}
       />
       <div className="dash-content fade-in">
         {/* Tabs */}
@@ -117,9 +114,9 @@ export default async function DistributionPage({
                         </div>
                       </div>
                     </div>
-                    <button type="button" className="btn btn--ghost" style={{ width: '100%', fontSize: 11 }}>
-                      + Add
-                    </button>
+                    <div style={{ width: '100%' }}>
+                      <AddChannelButton />
+                    </div>
                   </div>
                 );
               })}
@@ -133,9 +130,7 @@ export default async function DistributionPage({
                   Add a channel to start shipping content. Email, RSS, webhook, or social — you
                   choose where approved content goes.
                 </p>
-                <button type="button" className="btn btn--primary">
-                  + Channel
-                </button>
+                <AddChannelButton />
               </div>
             ) : (
               <div className="dash-table">

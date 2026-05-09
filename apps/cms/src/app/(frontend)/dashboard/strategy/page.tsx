@@ -1,6 +1,7 @@
 import { getPayload } from 'payload';
 import config from '@payload-config';
 import { Topbar } from '../_components/Topbar';
+import { PillarsEditor, VoiceTraitEditor } from './StrategyClient';
 
 export const metadata = { title: 'Strategy · PRISM' };
 
@@ -19,6 +20,7 @@ function lexicalToText(node: LexicalNode | unknown): string {
 }
 
 type StrategyDoc = {
+  id: number;
   brandStatement?: { root?: LexicalNode };
   pillars?: { name: string; weight: number; description?: string }[];
   voiceTraits?: { trait: string }[];
@@ -36,6 +38,7 @@ async function getStrategy(): Promise<StrategyDoc | null> {
 
 export default async function StrategyPage() {
   const strategy = await getStrategy();
+  const strategyId = strategy?.id ?? null;
   const pillars = strategy?.pillars ?? [];
   const traits = strategy?.voiceTraits ?? [];
   const brandText = strategy?.brandStatement?.root
@@ -72,47 +75,37 @@ export default async function StrategyPage() {
           {/* Pillars */}
           <div className="card">
             <div className="card-section-label">Content pillars</div>
-            {pillars.length === 0 ? (
+            {strategyId !== null ? (
+              <PillarsEditor strategyId={strategyId} pillars={pillars} />
+            ) : (
               <p className="dash-editor__text dash-editor__text--muted">
                 No pillars set yet. Add one to start guiding your content mix.
               </p>
-            ) : (
-              pillars.map((p, i) => (
-                <div key={i} className="dash-pillar">
-                  <div className="dash-pillar__bar" />
-                  <div className="dash-pillar__name">{p.name}</div>
-                  <div className="dash-pillar__pct">{p.weight}%</div>
-                </div>
-              ))
             )}
           </div>
 
           {/* Voice & tone */}
           <div className="card">
             <div className="card-section-label">Voice &amp; tone</div>
-            {traits.length === 0 ? (
-              <p className="dash-editor__text dash-editor__text--muted">
-                No voice traits set yet. Define a few words that shape every brief.
-              </p>
+            {strategyId !== null ? (
+              <VoiceTraitEditor strategyId={strategyId} traits={traits} />
             ) : (
-              <div>
-                {traits.map((t, i) => (
-                  <span key={i} className="dash-trait">
-                    {t.trait}
-                  </span>
-                ))}
-              </div>
+              <>
+                <p className="dash-editor__text dash-editor__text--muted">
+                  No voice traits set yet. Define a few words that shape every brief.
+                </p>
+                <p
+                  style={{
+                    fontSize: 11,
+                    color: 'var(--text-4)',
+                    marginTop: 14,
+                    lineHeight: 1.5,
+                  }}
+                >
+                  Agents reference this when generating briefs. Edit to retune the whole pipeline.
+                </p>
+              </>
             )}
-            <p
-              style={{
-                fontSize: 11,
-                color: 'var(--text-4)',
-                marginTop: 14,
-                lineHeight: 1.5,
-              }}
-            >
-              Agents reference this when generating briefs. Edit to retune the whole pipeline.
-            </p>
           </div>
 
           {/* Calendar */}
