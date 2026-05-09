@@ -4,7 +4,22 @@ import { Topbar } from '../_components/Topbar';
 
 export const metadata = { title: 'Strategy · PRISM' };
 
+type LexicalNode = {
+  type?: string;
+  text?: string;
+  children?: LexicalNode[];
+};
+
+function lexicalToText(node: LexicalNode | unknown): string {
+  if (!node || typeof node !== 'object') return '';
+  const n = node as LexicalNode;
+  if (n.type === 'text' && n.text) return n.text;
+  if (!Array.isArray(n.children)) return '';
+  return n.children.map(lexicalToText).join(' ');
+}
+
 type StrategyDoc = {
+  brandStatement?: { root?: LexicalNode };
   pillars?: { name: string; weight: number; description?: string }[];
   voiceTraits?: { trait: string }[];
 };
@@ -23,6 +38,9 @@ export default async function StrategyPage() {
   const strategy = await getStrategy();
   const pillars = strategy?.pillars ?? [];
   const traits = strategy?.voiceTraits ?? [];
+  const brandText = strategy?.brandStatement?.root
+    ? lexicalToText(strategy.brandStatement.root).trim()
+    : '';
 
   return (
     <>
@@ -38,6 +56,19 @@ export default async function StrategyPage() {
       />
       <div className="dash-content fade-in">
         <div className="dash-strategy">
+          {/* Brand statement — spans full width when present */}
+          {brandText && (
+            <div className="card" style={{ gridColumn: '1 / -1' }}>
+              <div className="card-section-label">Brand statement</div>
+              <p
+                className="dash-editor__text"
+                style={{ fontStyle: 'italic', lineHeight: 1.65 }}
+              >
+                &ldquo;{brandText}&rdquo;
+              </p>
+            </div>
+          )}
+
           {/* Pillars */}
           <div className="card">
             <div className="card-section-label">Content pillars</div>
@@ -80,8 +111,7 @@ export default async function StrategyPage() {
                 lineHeight: 1.5,
               }}
             >
-              Agents reference this when generating briefs. Edit to retune the
-              whole pipeline.
+              Agents reference this when generating briefs. Edit to retune the whole pipeline.
             </p>
           </div>
 

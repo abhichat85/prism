@@ -777,3 +777,178 @@
   color: var(--text-1);
   font-weight: 500;
 }
+
+/* ─── Sidebar collapse ───────────────────────────────────────────────────── */
+.dash-sidebar[data-collapsed] {
+  width: 56px;
+}
+
+.dash-sidebar[data-collapsed] .dash-sidebar__top {
+  justify-content: center;
+  padding: 12px 8px;
+  display: flex;
+  align-items: center;
+}
+
+.dash-sidebar[data-collapsed] .dash-sidebar__item {
+  justify-content: center;
+  padding: 0;
+  width: 40px;
+  height: 40px;
+  margin: 0 auto;
+}
+
+.dash-sidebar__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dash-sidebar__collapse-btn {
+  background: none;
+  border: none;
+  color: var(--text-4);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px 8px;
+  border-radius: var(--radius-md);
+  transition: color 100ms ease, background 100ms ease;
+  margin-left: auto;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.dash-sidebar__collapse-btn:hover {
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+
+/* ─── Button size variants ───────────────────────────────────────────────── */
+.btn--sm {
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+.btn--lg {
+  padding: 10px 20px;
+  font-size: 14px;
+}
+
+/* ─── Extra status pills ─────────────────────────────────────────────────── */
+.pill--dismissed {
+  background: var(--surface-3);
+  color: var(--text-3);
+}
+
+.pill--completed {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.pill--in_progress {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.pill--failed {
+  background: rgba(255, 60, 60, 0.12);
+  color: #ff5555;
+}
+
+/* ─── Dialog modal ───────────────────────────────────────────────────────── */
+.dash-modal {
+  background: var(--surface-2);
+  border: 1px solid var(--surface-3);
+  border-radius: var(--radius-2xl);
+  padding: 0;
+  width: min(520px, 95vw);
+  color: var(--text-1);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+}
+
+.dash-modal::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+}
+
+.dash-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 14px;
+  border-bottom: 1px solid var(--surface-3);
+}
+
+.dash-modal__close {
+  background: none;
+  border: none;
+  color: var(--text-4);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px 8px;
+  border-radius: var(--radius-md);
+  transition: color 100ms ease, background 100ms ease;
+}
+
+.dash-modal__close:hover {
+  background: var(--surface-3);
+  color: var(--text-1);
+}
+
+.dash-modal__body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dash-modal__label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+  font-family: var(--font-display, sans-serif);
+}
+
+.dash-modal__input,
+.dash-modal__select,
+.dash-modal__textarea {
+  background: var(--surface-1);
+  border: 1px solid var(--surface-3);
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
+  font-size: 13px;
+  color: var(--text-1);
+  font-family: var(--font-body, sans-serif);
+  width: 100%;
+  transition: border-color 100ms ease;
+  box-sizing: border-box;
+}
+
+.dash-modal__input:focus,
+.dash-modal__select:focus,
+.dash-modal__textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.dash-modal__textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.dash-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 8px;
+  margin-top: 4px;
+  border-top: 1px solid var(--surface-3);
+}

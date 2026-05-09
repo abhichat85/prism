@@ -5,26 +5,72 @@ import { KpiCard } from '../_components/KpiCard';
 
 export const metadata = { title: 'Command · PRISM' };
 
+type AuditEvent = {
+  id: number;
+  action?: string;
+  collection?: string;
+  docTitle?: string;
+  actorType?: string;
+  timestamp?: string;
+};
+
+type AgentDoc = {
+  id: number;
+  name: string;
+  type?: string;
+  status?: string;
+};
+
+const TYPE_ICONS: Record<string, string> = {
+  'brief-writer': '📝',
+  research: '🔍',
+  analytics: '📊',
+  distribution: '📤',
+};
+
 async function getCommandData() {
   try {
     const payload = await getPayload({ config });
-    const [briefs, posts, subscribers, agents] = await Promise.all([
-      payload.find({ collection: 'content-briefs', limit: 0 }).catch(() => ({ totalDocs: 0 })),
-      payload.find({ collection: 'posts', limit: 0 }).catch(() => ({ totalDocs: 0 })),
-      payload.find({ collection: 'subscribers', limit: 0 }).catch(() => ({ totalDocs: 0 })),
-      payload
-        .find({
-          collection: 'agents-config',
-          where: { status: { equals: 'running' } },
-          limit: 0,
-        })
-        .catch(() => ({ totalDocs: 0 })),
-    ]);
+    const [briefs, posts, subscribers, activeAgents, recentEvents, allAgents] =
+      await Promise.all([
+        payload
+          .find({
+            collection: 'content-briefs',
+            where: { status: { equals: 'suggested' } },
+            limit: 0,
+          })
+          .catch(() => ({ totalDocs: 0 })),
+        payload.find({ collection: 'posts', limit: 0 }).catch(() => ({ totalDocs: 0 })),
+        payload
+          .find({ collection: 'subscribers', limit: 0 })
+          .catch(() => ({ totalDocs: 0 })),
+        payload
+          .find({
+            collection: 'agents-config',
+            where: { status: { equals: 'running' } },
+            limit: 0,
+          })
+          .catch(() => ({ totalDocs: 0 })),
+        payload
+          .find({
+            collection: 'audit-events',
+            sort: '-timestamp',
+            limit: 5,
+            overrideAccess: true,
+          })
+          .catch(() => ({ docs: [] })),
+        payload
+          .find({ collection: 'agents-config', limit: 10 })
+          .catch(() => ({ docs: [] })),
+      ]);
+
     return {
       briefsPending: briefs.totalDocs ?? 0,
       postsPublished: posts.totalDocs ?? 0,
       subscribersTotal: subscribers.totalDocs ?? 0,
-      agentsActive: agents.totalDocs ?? 0,
+      agentsActive: activeAgents.totalDocs ?? 0,
+      recentEvents: (recentEvents.docs ?? []) as AuditEvent[],
+      agents: (allAgents.docs ?? []) as AgentDoc[],
     };
   } catch {
     return {
@@ -32,14 +78,29 @@ async function getCommandData() {
       postsPublished: 0,
       subscribersTotal: 0,
       agentsActive: 0,
+      recentEvents: [] as AuditEvent[],
+      agents: [] as AgentDoc[],
     };
   }
 }
 
-/**
- * Command — the operator's daily landing screen.
- * KPIs at the top, activity feed and agent status below.
- */
+function actorDot(actorType?: string): 'green' | 'amber' | 'indigo' {
+  if (actorType === 'agent') return 'indigo';
+  if (actorType === 'system') return 'amber';
+  return 'green';
+}
+
+function relativeTime(ts?: string): string {
+  if (!ts) return '—';
+  const diff = Date.now() - new Date(ts).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
 export default async function CommandPage() {
   const data = await getCommandData();
   const today = new Date().toLocaleDateString('en-US', {
@@ -49,6 +110,37 @@ export default async function CommandPage() {
     day: 'numeric',
   });
 
+  const feedItems: Array<{ dot: 'green' | 'amber' | 'indigo'; text: string; time: string }> =
+    data.recentEvents.length > 0
+      ? data.recentEvents.map((e) => ({
+          dot: actorDot(e.actorType),
+          text: `${e.action ?? 'action'} · ${e.docTitle ?? e.collection ?? '—'}`,
+          time: relativeTime(e.timestamp),
+        }))
+      : [
+          { dot: 'indigo', text: 'Welcome to the operator shell', time: 'just now' },
+          { dot: 'green', text: 'Pulse design system applied', time: 'today' },
+          {
+            dot: 'amber',
+            text: 'Configure your first agent to start surfacing briefs',
+            time: '—',
+          },
+        ];
+
+  const agentRows =
+    data.agents.length > 0
+      ? data.agents.map((a) => ({
+          icon: TYPE_ICONS[a.type ?? ''] ?? '🤖',
+          name: a.name,
+          status: (a.status ?? 'idle') as 'running' | 'idle',
+        }))
+      : [
+          { icon: '📝', name: 'Brief writer', status: 'idle' as const },
+          { icon: '🔍', name: 'Research', status: 'idle' as const },
+          { icon: '📊', name: 'Analytics', status: 'idle' as const },
+          { icon: '📤', name: 'Distribution', status: 'idle' as const },
+        ];
+
   return (
     <>
       <Topbar
@@ -56,8 +148,12 @@ export default async function CommandPage() {
         meta={today}
         actions={
           <>
-            <button type="button" className="btn btn--ghost">View all briefs</button>
-            <button type="button" className="btn btn--primary">+ New brief</button>
+            <a href="/dashboard/briefs" className="btn btn--ghost">
+              View all briefs
+            </a>
+            <button type="button" className="btn btn--primary">
+              + New brief
+            </button>
           </>
         }
       />
@@ -69,11 +165,7 @@ export default async function CommandPage() {
             accent
             delta={data.briefsPending > 0 ? 'needs review' : 'all caught up'}
           />
-          <KpiCard
-            label="Published (30d)"
-            value={data.postsPublished}
-            delta="content shipped"
-          />
+          <KpiCard label="Published (30d)" value={data.postsPublished} delta="content shipped" />
           <KpiCard
             label="Subscribers"
             value={data.subscribersTotal.toLocaleString()}
@@ -91,16 +183,15 @@ export default async function CommandPage() {
         <div className="dash-lower">
           <div className="card">
             <div className="card-section-label">Activity feed</div>
-            <ActivityItem dot="indigo" text="Welcome to the operator shell" time="just now" />
-            <ActivityItem dot="green" text="Pulse design system applied" time="today" />
-            <ActivityItem dot="amber" text="Configure your first agent to start surfacing briefs" time="—" />
+            {feedItems.map((item, i) => (
+              <ActivityItem key={i} dot={item.dot} text={item.text} time={item.time} />
+            ))}
           </div>
           <div className="card">
             <div className="card-section-label">Agents</div>
-            <AgentRow icon="📝" name="Brief writer" status="idle" />
-            <AgentRow icon="🔍" name="Research" status="idle" />
-            <AgentRow icon="📊" name="Analytics" status="idle" />
-            <AgentRow icon="📤" name="Distribution" status="idle" />
+            {agentRows.map((row, i) => (
+              <AgentRow key={i} icon={row.icon} name={row.name} status={row.status} />
+            ))}
           </div>
         </div>
       </div>
@@ -143,7 +234,9 @@ function AgentRow({
 }) {
   return (
     <div className="dash-agent-row">
-      <span className="dash-agent-row__icon" aria-hidden>{icon}</span>
+      <span className="dash-agent-row__icon" aria-hidden>
+        {icon}
+      </span>
       <span className="dash-agent-row__name">{name}</span>
       <span className={`pill pill--${status}`}>
         {status === 'running' ? '● Running' : '○ Idle'}
