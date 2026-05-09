@@ -6,23 +6,42 @@ import { Topbar } from '../_components/Topbar';
 export const metadata = { title: 'Briefs · PRISM' };
 
 const STATUS_LABELS: Record<string, string> = {
-  draft: 'Draft',
-  in_review: 'In review',
-  review: 'In review',
-  approved: 'Approved',
   suggested: 'Suggested',
+  approved: 'Approved',
+  dismissed: 'Dismissed',
+  in_progress: 'In Progress',
+  completed: 'Completed',
+  failed: 'Failed',
 };
 
-async function getBriefs() {
+const PILL_MAP: Record<string, string> = {
+  suggested: 'suggested',
+  approved: 'approved',
+  dismissed: 'dismissed',
+  in_progress: 'review',
+  completed: 'approved',
+  failed: 'draft',
+};
+
+const FILTER_CHIPS = [
+  { label: 'All', value: undefined },
+  { label: 'Suggested', value: 'suggested' },
+  { label: 'Approved', value: 'approved' },
+  { label: 'In Progress', value: 'in_progress' },
+  { label: 'Dismissed', value: 'dismissed' },
+] as const;
+
+async function getBriefs(status?: string) {
   try {
     const payload = await getPayload({ config });
     const result = await payload.find({
       collection: 'content-briefs',
       limit: 50,
       sort: '-updatedAt',
+      ...(status ? { where: { status: { equals: status } } } : {}),
     });
     return result.docs as Array<{
-      id: string | number;
+      id: number;
       title?: string;
       status?: string;
       updatedAt?: string;
@@ -33,8 +52,13 @@ async function getBriefs() {
   }
 }
 
-export default async function BriefsPage() {
-  const briefs = await getBriefs();
+export default async function BriefsPage({
+  searchParams,
+}: {
+  searchParams?: { status?: string };
+}) {
+  const activeStatus = searchParams?.status;
+  const briefs = await getBriefs(activeStatus);
 
   return (
     <>
@@ -42,44 +66,55 @@ export default async function BriefsPage() {
         crumbs={[{ label: 'Content' }, { label: 'Briefs' }]}
         title="Content briefs"
         actions={
-          <>
-            <button type="button" className="btn btn--ghost">Filter</button>
-            <button type="button" className="btn btn--primary">+ New brief</button>
-          </>
+          <button type="button" className="btn btn--primary">
+            + New brief
+          </button>
         }
       />
       <div className="dash-content fade-in">
         <div className="dash-filter-bar">
-          <button type="button" className="dash-chip is-active">All · {briefs.length}</button>
-          <button type="button" className="dash-chip">Suggested</button>
-          <button type="button" className="dash-chip">Drafts</button>
-          <button type="button" className="dash-chip">In review</button>
-          <button type="button" className="dash-chip">Approved</button>
+          {FILTER_CHIPS.map((chip) => {
+            const href = chip.value
+              ? `/dashboard/briefs?status=${chip.value}`
+              : '/dashboard/briefs';
+            const isActive =
+              activeStatus === chip.value ||
+              (chip.value === undefined && !activeStatus);
+            return (
+              <a
+                key={chip.label}
+                href={href}
+                className={`dash-chip ${isActive ? 'is-active' : ''}`}
+              >
+                {chip.label}
+                {isActive && ` · ${briefs.length}`}
+              </a>
+            );
+          })}
         </div>
 
         {briefs.length === 0 ? (
           <div className="empty-state">
-            <h3>No briefs yet</h3>
+            <h3>No briefs{activeStatus ? ` with status "${activeStatus}"` : ''}</h3>
             <p>
-              Configure the brief agent to start receiving suggestions, or create
-              your first brief manually.
+              Configure the brief agent to start receiving suggestions, or create your first
+              brief manually.
             </p>
-            <button type="button" className="btn btn--primary">+ New brief</button>
+            <button type="button" className="btn btn--primary">
+              + New brief
+            </button>
           </div>
         ) : (
           <div className="dash-table">
             <div className="dash-table__head">
               <div>Title</div>
               <div>Status</div>
-              <div>Author</div>
+              <div>Keywords</div>
               <div>Updated</div>
             </div>
             {briefs.map((brief) => {
-              const statusKey = (brief.status ?? 'draft').replace('_', '');
-              const pillKey =
-                statusKey === 'inreview'
-                  ? 'review'
-                  : (statusKey as 'draft' | 'review' | 'approved' | 'suggested');
+              const status = brief.status ?? 'suggested';
+              const pillClass = PILL_MAP[status] ?? 'draft';
               return (
                 <Link
                   key={brief.id}
@@ -88,18 +123,17 @@ export default async function BriefsPage() {
                 >
                   <div>
                     <div className="dash-table__title">{brief.title ?? 'Untitled'}</div>
-                    {brief.keywords && brief.keywords.length > 0 && (
-                      <div className="dash-table__sub">
-                        {brief.keywords.length} keyword{brief.keywords.length === 1 ? '' : 's'}
-                      </div>
-                    )}
                   </div>
                   <div>
-                    <span className={`pill pill--${pillKey}`}>
-                      {STATUS_LABELS[brief.status ?? 'draft'] ?? brief.status}
+                    <span className={`pill pill--${pillClass}`}>
+                      {STATUS_LABELS[status] ?? status}
                     </span>
                   </div>
-                  <div className="dash-table__cell">—</div>
+                  <div className="dash-table__cell">
+                    {brief.keywords && brief.keywords.length > 0
+                      ? `${brief.keywords.length} keyword${brief.keywords.length === 1 ? '' : 's'}`
+                      : '—'}
+                  </div>
                   <div className="dash-table__cell">
                     {brief.updatedAt
                       ? new Date(brief.updatedAt).toLocaleDateString()

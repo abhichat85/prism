@@ -2,6 +2,7 @@ import { getPayload } from 'payload';
 import config from '@payload-config';
 import { notFound } from 'next/navigation';
 import { Topbar } from '../../_components/Topbar';
+import { BriefActions } from './BriefActions';
 
 type BriefDoc = {
   id: string | number;
@@ -54,11 +55,7 @@ export default async function BriefDetailPage({
           { label: brief.title ?? 'Brief' },
         ]}
         actions={
-          <>
-            <button type="button" className="btn btn--ghost">Reject</button>
-            <button type="button" className="btn btn--ghost">Save draft</button>
-            <button type="button" className="btn btn--primary">Approve & assign</button>
-          </>
+          <BriefActions id={brief.id as number} status={brief.status ?? 'suggested'} />
         }
       />
       <div className="dash-editor fade-in">
