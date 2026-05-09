@@ -49,7 +49,7 @@ describe('webhook-delivery', () => {
 
       await executeWebhookDelivery(mockPayload);
 
-      const call = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+      const call = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0]!;
       const headers = call[1].headers;
       expect(headers['x-prism-signature']).toMatch(/^sha256=[a-f0-9]{64}$/);
       expect(headers['x-prism-event']).toBe('content.published');

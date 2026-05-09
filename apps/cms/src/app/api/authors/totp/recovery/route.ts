@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
   }
 
-  const author = await payload.findByID({ collection: 'authors', id: result.user.id as string, depth: 0 });
+  const author = await payload.findByID({ collection: 'authors', id: result.user.id, depth: 0 });
   const codes = (author.totpRecoveryCodes as string[] | undefined) ?? [];
 
   if (!codes.includes(recoveryCode)) {
@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
   const remainingCodes = codes.filter((c) => c !== recoveryCode);
   await payload.update({
     collection: 'authors',
-    id: result.user.id as string,
+    id: result.user.id,
     data: {
       totpEnabled: false,
       totpSecret: null,

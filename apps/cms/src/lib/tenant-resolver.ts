@@ -37,8 +37,9 @@ export function extractTenantSlugFromHostname(
   hostname: string,
   baseDomain?: string,
 ): string | null {
-  // Strip port if present
-  const host = hostname.split(':')[0];
+  // Strip port if present. split() always returns at least one element, so
+  // the [0] is non-null — assert to satisfy strict noUncheckedIndexedAccess.
+  const host = hostname.split(':')[0]!;
 
   // If baseDomain is set (e.g. "prism.app"), check for subdomain pattern
   // e.g. "einstein-labs.prism.app" → "einstein-labs"

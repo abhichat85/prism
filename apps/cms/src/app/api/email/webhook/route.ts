@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
         if (existing.docs[0]) {
           await payload.update({
             collection: 'subscribers',
-            id: existing.docs[0].id as string,
+            id: existing.docs[0].id,
             data: {
               status: 'bounced',
               bounceType: event.data.bounce?.type ?? 'hard',

@@ -23,7 +23,9 @@ export interface SearchResult {
  */
 export async function semanticSearchMulti(opts: SemanticSearchOptions): Promise<SearchResult[]> {
   const { payload, query, tenantId, limit = 10, collection } = opts;
-  const pool = (payload.db as { pool: { query: Function } }).pool;
+  // payload.db is the postgres adapter at runtime; cast through unknown
+  // because the shipped DatabaseAdapter type doesn't expose the raw pool.
+  const pool = (payload.db as unknown as { pool: { query: Function } }).pool;
 
   const queryEmbedding = await generateEmbedding(query);
   const vectorLiteral = `[${queryEmbedding.join(',')}]`;

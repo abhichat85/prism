@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   // Store secret temporarily (not enabled until verified)
   await payload.update({
     collection: 'authors',
-    id: user.id as string,
+    id: user.id,
     data: {
       totpSecret: secret,
       totpRecoveryCodes: recoveryCodes,

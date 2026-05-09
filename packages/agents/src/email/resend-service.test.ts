@@ -105,7 +105,7 @@ describe('ResendService', () => {
       unsubscribeUrl: 'https://prism.dev/unsubscribe?token=abc',
     });
 
-    const call = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    const call = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0]!;
     const body = JSON.parse(call[1].body);
     expect(body.html).toContain('Unsubscribe');
     expect(body.headers['List-Unsubscribe']).toContain('token=abc');

@@ -14,7 +14,7 @@ describe('createAuditLogger', () => {
 
   it('logs a create action', async () => {
     const req = mockReq({ id: 'user-1', role: 'editor' });
-    await hook({
+    await hook({ data: {} as never,
       doc: { id: 'p1', title: 'Hello', tenant: 't1' },
       previousDoc: undefined as never,
       operation: 'create',
@@ -37,7 +37,7 @@ describe('createAuditLogger', () => {
 
   it('logs publish when _status transitions', async () => {
     const req = mockReq({ id: 'user-1', role: 'admin' });
-    await hook({
+    await hook({ data: {} as never,
       doc: { id: 'p1', title: 'Hello', _status: 'published', tenant: 't1' },
       previousDoc: { id: 'p1', title: 'Hello', _status: 'draft', tenant: 't1' },
       operation: 'update',
@@ -54,7 +54,7 @@ describe('createAuditLogger', () => {
 
   it('identifies AI agent actors', async () => {
     const req = mockReq({ id: 'agent-1', role: 'author', isAiAgent: true });
-    await hook({
+    await hook({ data: {} as never,
       doc: { id: 'p1', title: 'AI Post', tenant: 't1' },
       previousDoc: undefined as never,
       operation: 'create',
@@ -74,6 +74,7 @@ describe('createAuditLogger', () => {
     (req.payload.create as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('db down'));
     await expect(
       hook({
+        data: {} as never,
         doc: { id: 'p1', title: 'X', tenant: 't1' },
         previousDoc: undefined as never,
         operation: 'create',
@@ -86,7 +87,7 @@ describe('createAuditLogger', () => {
 
   it('extracts tenantId from object tenant field', async () => {
     const req = mockReq({ id: 'user-1' });
-    await hook({
+    await hook({ data: {} as never,
       doc: { id: 'p1', title: 'X', tenant: { id: 't99' } },
       previousDoc: undefined as never,
       operation: 'create',

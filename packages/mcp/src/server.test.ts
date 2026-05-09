@@ -52,7 +52,7 @@ describe('createPrismMCPServer', () => {
       params: { name: 'list_posts', arguments: { limit: 5 } },
     });
     const content = (res.result as { content: Array<{ text: string }> }).content;
-    expect(content[0].text).toContain('Test Post');
+    expect(content[0]!.text).toContain('Test Post');
   });
 
   it('handles get_post tool call', async () => {
@@ -63,7 +63,7 @@ describe('createPrismMCPServer', () => {
       params: { name: 'get_post', arguments: { slug: 'test' } },
     });
     const content = (res.result as { content: Array<{ text: string }> }).content;
-    expect(content[0].text).toContain('test');
+    expect(content[0]!.text).toContain('test');
   });
 
   it('handles list_tags tool call', async () => {
@@ -74,7 +74,7 @@ describe('createPrismMCPServer', () => {
       params: { name: 'list_tags', arguments: {} },
     });
     const content = (res.result as { content: Array<{ text: string }> }).content;
-    expect(content[0].text).toContain('AI');
+    expect(content[0]!.text).toContain('AI');
   });
 
   it('handles search_content tool call', async () => {
@@ -88,7 +88,7 @@ describe('createPrismMCPServer', () => {
       params: { name: 'search_content', arguments: { query: 'AI content', limit: 3 } },
     });
     const content = (res.result as { content: Array<{ text: string }> }).content;
-    expect(content[0].text).toContain('Match');
+    expect(content[0]!.text).toContain('Match');
     expect(mockFetch).toHaveBeenCalledWith(
       expect.stringContaining('/api/search'),
       expect.objectContaining({ headers: expect.objectContaining({ 'x-prism-api-key': 'prk_test' }) }),
@@ -111,7 +111,7 @@ describe('createPrismMCPServer', () => {
       params: { name: 'get_analytics', arguments: { tenantId: 'ten_abc', days: 30 } },
     });
     const content = (res.result as { content: Array<{ text: string }> }).content;
-    expect(content[0].text).toContain('totalPageViews');
+    expect(content[0]!.text).toContain('totalPageViews');
     expect(mockFetch).toHaveBeenCalledWith(
       expect.stringContaining('/api/analytics/summary'),
       expect.objectContaining({ headers: expect.objectContaining({ 'x-prism-api-key': 'prk_test' }) }),
@@ -138,7 +138,7 @@ describe('createPrismMCPServer', () => {
       },
     });
     const content = (res.result as { content: Array<{ text: string }> }).content;
-    expect(content[0].text).toContain('brief_123');
+    expect(content[0]!.text).toContain('brief_123');
     expect(mockFetch).toHaveBeenCalledWith(
       expect.stringContaining('/api/content-briefs'),
       expect.objectContaining({
@@ -162,6 +162,6 @@ describe('createPrismMCPServer', () => {
       params: { name: 'nonexistent', arguments: {} },
     });
     const content = (res.result as { content: Array<{ text: string }> }).content;
-    expect(content[0].text).toContain('Unknown tool');
+    expect(content[0]!.text).toContain('Unknown tool');
   });
 });

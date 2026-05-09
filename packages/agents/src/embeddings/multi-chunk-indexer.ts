@@ -18,7 +18,9 @@ export interface MultiChunkIndexOptions {
  */
 export async function indexDocumentMultiChunk(opts: MultiChunkIndexOptions): Promise<number> {
   const { payload, docId, collection, tenantId, content, title } = opts;
-  const pool = (payload.db as { pool: { query: Function } }).pool;
+  // payload.db is the postgres adapter at runtime; cast through unknown
+  // because the shipped DatabaseAdapter type doesn't expose the raw pool.
+  const pool = (payload.db as unknown as { pool: { query: Function } }).pool;
 
   // Prepend title to each chunk for context
   const fullText = title ? `${title}\n\n${content}` : content;

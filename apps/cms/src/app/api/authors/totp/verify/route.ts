@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid code format' }, { status: 400 });
   }
 
-  const author = await payload.findByID({ collection: 'authors', id: user.id as string, depth: 0 });
+  const author = await payload.findByID({ collection: 'authors', id: user.id, depth: 0 });
   const secret = author.totpSecret as string | undefined;
 
   if (!secret) {
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   // Enable TOTP
   await payload.update({
     collection: 'authors',
-    id: user.id as string,
+    id: user.id,
     data: { totpEnabled: true },
   });
 

@@ -27,7 +27,10 @@ export async function POST(
   }
 
   // Resolve tenant
-  const tenantId = typeof newsletter.tenant === 'object' ? (newsletter.tenant as { id: string }).id : newsletter.tenant;
+  const tenantId =
+    typeof newsletter.tenant === 'object' && newsletter.tenant !== null
+      ? (newsletter.tenant as { id: string | number }).id
+      : newsletter.tenant;
   const tenant = await payload.findByID({ collection: 'tenants', id: String(tenantId), depth: 0 });
 
   if (!tenant?.resendApiKey) {

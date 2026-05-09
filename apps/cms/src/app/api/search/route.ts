@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
   }
 
   const tenantDoc = tenant.docs[0]!;
-  const tenantId = tenantDoc.id as string;
+  const tenantId = String(tenantDoc.id);
 
   // Parse query params
   const query = req.nextUrl.searchParams.get('q');
@@ -61,8 +61,10 @@ export async function GET(req: NextRequest) {
     const enriched = await Promise.all(
       results.map(async (r) => {
         try {
+          // r.collection comes from the union of supported collection slugs;
+          // cast keeps Payload's strict CollectionSlug union happy.
           const doc = await payload.findByID({
-            collection: r.collection,
+            collection: r.collection as Parameters<typeof payload.findByID>[0]['collection'],
             id: r.docId,
             depth: 0,
           });

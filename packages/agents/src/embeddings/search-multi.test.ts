@@ -49,9 +49,9 @@ describe('semanticSearchMulti', () => {
       collection: 'newsletters',
     });
 
-    const sql = query.mock.calls[0][0] as string;
+    const sql = query.mock.calls[0]![0] as string;
     expect(sql).toMatch(/AND collection = \$3/);
-    expect(query.mock.calls[0][1]).toContain('newsletters');
+    expect(query.mock.calls[0]![1]).toContain('newsletters');
   });
 
   it('uses default limit of 10', async () => {
@@ -59,7 +59,7 @@ describe('semanticSearchMulti', () => {
 
     await semanticSearchMulti({ payload, query: 'x', tenantId: 't1' });
 
-    const params = query.mock.calls[0][1] as unknown[];
+    const params = query.mock.calls[0]![1] as unknown[];
     expect(params[params.length - 1]).toBe(10);
   });
 

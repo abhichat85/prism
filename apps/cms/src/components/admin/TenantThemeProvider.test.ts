@@ -75,21 +75,23 @@ describe('TenantThemeProvider utilities', () => {
     it('light variant is lighter than original', () => {
       const vars = generateThemeVars('#336699');
       const originalHsl = hexToHsl('#336699')!;
-      const lightHsl = hexToHsl(vars['--prism-brand-light'])!;
+      const lightHsl = hexToHsl(vars['--prism-brand-light']!)!;
       expect(lightHsl.l).toBeGreaterThan(originalHsl.l);
     });
 
     it('dark variant is darker than original', () => {
       const vars = generateThemeVars('#336699');
       const originalHsl = hexToHsl('#336699')!;
-      const darkHsl = hexToHsl(vars['--prism-brand-dark'])!;
+      const darkHsl = hexToHsl(vars['--prism-brand-dark']!)!;
       expect(darkHsl.l).toBeLessThan(originalHsl.l);
     });
 
     it('clamps light variants to not exceed 0.97', () => {
       // Very light color — lighter variant should be capped
       const vars = generateThemeVars('#f0f0f0');
-      const lighterHsl = hexToHsl(vars['--prism-brand-lighter']);
+      const lighterHsl = vars['--prism-brand-lighter']
+        ? hexToHsl(vars['--prism-brand-lighter'])
+        : null;
       if (lighterHsl) {
         expect(lighterHsl.l).toBeLessThanOrEqual(0.98); // small rounding tolerance
       }
