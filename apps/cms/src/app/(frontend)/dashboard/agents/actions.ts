@@ -3,6 +3,8 @@
 import { getPayload } from 'payload';
 import config from '@payload-config';
 import { revalidatePath } from 'next/cache';
+import { triggerAgentRun } from '@prism/agents/queue/triggers';
+import { requireOperator } from '../_lib/requireOperator';
 
 export type AgentSaveData = {
   name: string;
@@ -31,6 +33,7 @@ export async function saveAgentAction(
   id: number | undefined,
   data: AgentSaveData,
 ): Promise<void> {
+  await requireOperator();
   const payload = await getPayload({ config });
 
   const updateData = {
@@ -66,13 +69,23 @@ export async function saveAgentAction(
 }
 
 export async function runAgentAction(id: number): Promise<void> {
+  const { tenant } = await requireOperator();
   const payload = await getPayload({ config });
+
+  // Optimistic UI hint — status flips to running immediately
   await payload.update({
     collection: 'agents-config',
     id,
-    data: { status: 'running' as const, lastRunAt: new Date().toISOString() },
+    data: { status: 'running' as const },
     overrideAccess: true,
   });
+
+  await triggerAgentRun({
+    agentConfigId: id,
+    tenantId: tenant.id,
+    triggeredBy: 'manual',
+  });
+
   revalidatePath('/dashboard/agents');
   revalidatePath('/dashboard/command');
 }

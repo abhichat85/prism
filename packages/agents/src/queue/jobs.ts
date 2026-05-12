@@ -7,6 +7,7 @@ export const JOB_TYPES = {
   EMBED_DOCUMENT: 'embed-document',
   STRATEGY_SCAN: 'strategy-scan',
   POST_DISTRIBUTION: 'post-distribution',
+  AGENT_RUN: 'agent-run',
 } as const;
 
 export type JobName = (typeof JOB_TYPES)[keyof typeof JOB_TYPES];
@@ -44,6 +45,14 @@ export const PostDistributionPayload = z.object({
 });
 export type PostDistributionPayload = z.infer<typeof PostDistributionPayload>;
 
+export const AgentRunPayload = z.object({
+  agentConfigId: z.union([z.string(), z.number()]),
+  tenantId: z.union([z.string(), z.number()]),
+  triggeredBy: z.enum(['manual', 'cron']),
+  agentJobId: z.string(),
+});
+export type AgentRunPayload = z.infer<typeof AgentRunPayload>;
+
 export const PAYLOAD_SCHEMAS = {
   [JOB_TYPES.CONTENT_PIPELINE]: ContentPipelinePayload,
   [JOB_TYPES.REPURPOSE_PIPELINE]: RepurposePipelinePayload,
@@ -51,4 +60,5 @@ export const PAYLOAD_SCHEMAS = {
   [JOB_TYPES.EMBED_DOCUMENT]: EmbedDocumentPayload,
   [JOB_TYPES.STRATEGY_SCAN]: StrategyScanPayload,
   [JOB_TYPES.POST_DISTRIBUTION]: PostDistributionPayload,
+  [JOB_TYPES.AGENT_RUN]: AgentRunPayload,
 } as const;

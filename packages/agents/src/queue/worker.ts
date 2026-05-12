@@ -6,6 +6,7 @@ import {
   handleRepurposePipeline,
   handleTranslatePipeline,
 } from './handlers/pipelines';
+import { handleAgentRun } from '../handlers/agent-run';
 import { JOB_TYPES, PAYLOAD_SCHEMAS } from './jobs';
 
 export interface StartWorkerOptions {
@@ -101,6 +102,19 @@ export async function startWorker(payload: Payload, opts: StartWorkerOptions = {
       await runStrategyScan({ payload, tenantId: data.tenantId });
     }
   });
+
+  // 6. Generic agent run (operator-shell triggered)
+  const agentRunConcurrency = Number(process.env.AGENT_RUN_CONCURRENCY ?? '2');
+  await work(
+    JOB_TYPES.AGENT_RUN,
+    { teamSize: agentRunConcurrency, teamConcurrency: agentRunConcurrency },
+    async (job) => {
+      for (const j of toJobs(job)) {
+        const data = PAYLOAD_SCHEMAS[JOB_TYPES.AGENT_RUN].parse(j.data);
+        await handleAgentRun({ payload, data });
+      }
+    },
+  );
 
   // Register per-tenant schedules
   await import('./schedules').then(({ registerSchedules }) =>

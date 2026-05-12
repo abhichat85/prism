@@ -1002,7 +1002,11 @@ export interface AgentJob {
    * Set for repurpose/translate pipelines.
    */
   sourcePost?: (number | null) | Post;
-  pipeline: 'content' | 'repurpose' | 'translate';
+  pipeline: 'content' | 'repurpose' | 'translate' | 'agent-run';
+  /**
+   * Set for agent-run pipelines triggered from the operator shell.
+   */
+  agentConfig?: (number | null) | AgentsConfig;
   status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
   steps?:
     | {
@@ -1023,6 +1027,42 @@ export interface AgentJob {
   startedAt?: string | null;
   completedAt?: string | null;
   errorMessage?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * AI agents that suggest briefs, research, analyze, and distribute content.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "agents-config".
+ */
+export interface AgentsConfig {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  name: string;
+  type: 'brief-writer' | 'research' | 'analytics' | 'distribution';
+  status: 'running' | 'idle';
+  description?: string | null;
+  /**
+   * System prompt used when the agent runs.
+   */
+  prompt?: string | null;
+  model: 'claude-sonnet' | 'claude-opus' | 'claude-haiku';
+  trigger: 'manual' | 'cron' | 'event';
+  cronSchedule?: string | null;
+  lastRunAt?: string | null;
+  /**
+   * Computed counters (runs, output, success rate).
+   */
+  metrics?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1205,42 +1245,6 @@ export interface Strategy {
     };
     [k: string]: unknown;
   } | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * AI agents that suggest briefs, research, analyze, and distribute content.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "agents-config".
- */
-export interface AgentsConfig {
-  id: number;
-  tenant?: (number | null) | Tenant;
-  name: string;
-  type: 'brief-writer' | 'research' | 'analytics' | 'distribution';
-  status: 'running' | 'idle';
-  description?: string | null;
-  /**
-   * System prompt used when the agent runs.
-   */
-  prompt?: string | null;
-  model: 'claude-sonnet' | 'claude-opus' | 'claude-haiku';
-  trigger: 'manual' | 'cron' | 'event';
-  cronSchedule?: string | null;
-  lastRunAt?: string | null;
-  /**
-   * Computed counters (runs, output, success rate).
-   */
-  metrics?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1860,6 +1864,7 @@ export interface AgentJobsSelect<T extends boolean = true> {
   contentBrief?: T;
   sourcePost?: T;
   pipeline?: T;
+  agentConfig?: T;
   status?: T;
   steps?:
     | T

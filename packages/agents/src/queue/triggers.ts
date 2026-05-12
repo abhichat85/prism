@@ -1,5 +1,9 @@
 import { createQueueClient } from './client';
-import { type EmbedDocumentPayload, JOB_TYPES } from './jobs';
+import {
+  type AgentRunPayload,
+  type EmbedDocumentPayload,
+  JOB_TYPES,
+} from './jobs';
 
 /**
  * Trigger an embed-document job.
@@ -30,4 +34,74 @@ export async function triggerEmbedJob(data: EmbedDocumentPayload): Promise<void>
   }
   const boss = await createQueueClient({ connectionString: cs });
   await boss.send(JOB_TYPES.EMBED_DOCUMENT, data);
+}
+
+type TriggerAgentRunArgs = {
+  agentConfigId: number | string;
+  tenantId: number | string;
+  triggeredBy: 'manual' | 'cron';
+};
+
+/**
+ * Trigger a generic agent-run pipeline.
+ *
+ * Creates an agent-jobs row (status='queued'), enqueues a pg-boss job, and
+ * returns both ids so the caller can revalidate / link to the run record.
+ *
+ * Tick mode runs inline by importing the host's payload config (same pattern
+ * as triggerEmbedJob).
+ */
+export async function triggerAgentRun(
+  args: TriggerAgentRunArgs,
+): Promise<{ jobId: string | null; agentJobId: string }> {
+  const cs = process.env.DATABASE_URI;
+
+  // Resolve the host's Payload client. In tick mode we use it directly; in
+  // daemon mode we still need it to create the agent-jobs row.
+  const { getPayload } = await import('payload');
+  const configSpecifier = '@payload-config';
+  const config = (await import(/* @vite-ignore */ configSpecifier)) as {
+    default: Parameters<typeof getPayload>[0]['config'];
+  };
+  const payload = await getPayload({ config: config.default });
+
+  const agentJob = await payload.create({
+    collection: 'agent-jobs',
+    data: {
+      pipeline: 'agent-run' as const,
+      status: 'queued' as const,
+      agentConfig: args.agentConfigId as number,
+      tenant: args.tenantId as number,
+      steps: [
+        {
+          agent: 'agent-run',
+          status: 'pending',
+        },
+      ],
+    },
+    overrideAccess: true,
+  });
+
+  const data: AgentRunPayload = {
+    agentConfigId: args.agentConfigId,
+    tenantId: args.tenantId,
+    triggeredBy: args.triggeredBy,
+    agentJobId: String(agentJob.id),
+  };
+
+  // Tick mode: run inline.
+  if (process.env.AGENT_WORKER_MODE === 'tick') {
+    const { handleAgentRun } = await import('../handlers/agent-run');
+    await handleAgentRun({ payload, data });
+    return { jobId: null, agentJobId: String(agentJob.id) };
+  }
+
+  // Disabled mode or missing DB: just leave the agent-job in queued status.
+  if (!cs || process.env.AGENT_WORKER_MODE === 'disabled') {
+    return { jobId: null, agentJobId: String(agentJob.id) };
+  }
+
+  const boss = await createQueueClient({ connectionString: cs });
+  const jobId = await boss.send(JOB_TYPES.AGENT_RUN, data);
+  return { jobId: jobId ?? null, agentJobId: String(agentJob.id) };
 }

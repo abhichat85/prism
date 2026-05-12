@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { AgentConfigModal } from './AgentConfigModal';
 import { runAgentAction } from './actions';
+import type { AgentLastJob } from './page';
 
 type AgentDoc = {
   id: number;
@@ -85,10 +86,12 @@ export function AgentsPageClient({
   configured,
   showTemplates,
   TEMPLATE_AGENTS,
+  lastJobsById,
 }: {
   configured: AgentDoc[];
   showTemplates: boolean;
   TEMPLATE_AGENTS: TemplateAgent[];
+  lastJobsById?: Record<number, AgentLastJob | null>;
 }) {
   const [modalAgent, setModalAgent] = useState<ModalAgent | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -159,6 +162,63 @@ export function AgentsPageClient({
                   Last run: {new Date(doc.lastRunAt).toLocaleString()}
                 </div>
               )}
+
+              {!showTemplates && (() => {
+                const lj = lastJobsById?.[doc.id];
+                if (!lj) return null;
+                return (
+                  <div
+                    style={{
+                      background: 'var(--surface-1)',
+                      borderRadius: 'var(--radius-md)',
+                      padding: '8px 12px',
+                      marginBottom: 10,
+                    }}
+                  >
+                    <div className="card-section-label" style={{ marginBottom: 6, fontSize: 9 }}>
+                      Last output
+                    </div>
+                    {lj.status === 'running' && (
+                      <div style={{ fontSize: 12, color: 'var(--text-3)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <span
+                          className="pulse-dot"
+                          style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent-glow)', display: 'inline-block' }}
+                          aria-hidden
+                        />
+                        Running…
+                      </div>
+                    )}
+                    {lj.status === 'failed' && (
+                      <div style={{ fontSize: 11, color: '#ff5555' }}>
+                        <span className="pill pill--failed" style={{ fontSize: 9, marginRight: 6 }}>failed</span>
+                        {lj.error?.slice(0, 180) ?? 'Unknown error'}
+                      </div>
+                    )}
+                    {lj.status === 'completed' && lj.outputPreview && (
+                      <>
+                        <div
+                          style={{
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: 11,
+                            color: 'var(--text-2)',
+                            whiteSpace: 'pre-wrap',
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          {lj.outputPreview}
+                          {lj.outputPreview.length >= 200 ? '…' : ''}
+                        </div>
+                        <a
+                          href={`/admin/collections/agent-jobs/${lj.id}`}
+                          style={{ display: 'inline-block', marginTop: 6, fontSize: 10, color: 'var(--accent-glow)' }}
+                        >
+                          View full run →
+                        </a>
+                      </>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div className="dash-agent-card__foot">
                 <button

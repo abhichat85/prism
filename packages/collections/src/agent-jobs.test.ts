@@ -22,12 +22,19 @@ describe('AgentJobs collection', () => {
     expect(fields).toContain('errorMessage');
   });
 
-  it('pipeline has 3 options', () => {
+  it('pipeline has content/repurpose/translate/agent-run options', () => {
     const f = AgentJobs.fields.find((x) => 'name' in x && x.name === 'pipeline');
     if (f && 'options' in f) {
       const values = (f.options as Array<{ value: string }>).map((o) => o.value);
-      expect(values).toEqual(['content', 'repurpose', 'translate']);
+      expect(values).toEqual(['content', 'repurpose', 'translate', 'agent-run']);
     }
+  });
+
+  it('has an optional agentConfig relationship for agent-run pipelines', () => {
+    const f = AgentJobs.fields.find((x) => 'name' in x && x.name === 'agentConfig');
+    expect(f).toBeDefined();
+    expect((f as { type?: string })?.type).toBe('relationship');
+    expect((f as { relationTo?: string })?.relationTo).toBe('agents-config');
   });
 
   it('status has 5 lifecycle states', () => {

@@ -45,7 +45,14 @@ export const AgentJobs: CollectionConfig = {
         { label: 'Content', value: 'content' },
         { label: 'Repurpose', value: 'repurpose' },
         { label: 'Translate', value: 'translate' },
+        { label: 'Agent run', value: 'agent-run' },
       ],
+    },
+    {
+      name: 'agentConfig',
+      type: 'relationship',
+      relationTo: 'agents-config',
+      admin: { description: 'Set for agent-run pipelines triggered from the operator shell.' },
     },
     {
       name: 'status',
