@@ -8,6 +8,13 @@ import { TenantSwitcher } from './TenantSwitcher';
 type NavItem = { href: string; icon: string; label: string; badge?: number };
 type NavSection = { title: string; items: NavItem[] };
 
+type SidebarUser = {
+  id: number;
+  email: string;
+  name?: string;
+  role: string;
+};
+
 function buildSections(briefBadge: number): NavSection[] {
   return [
     {
@@ -37,11 +44,17 @@ function buildSections(briefBadge: number): NavSection[] {
   ];
 }
 
-/**
- * Operator-shell sidebar. Accepts briefBadge count from the async layout.
- * Supports collapse toggle persisted via localStorage.
- */
-export function Sidebar({ briefBadge = 0, tenantName, tenantInitial }: { briefBadge?: number; tenantName?: string; tenantInitial?: string }) {
+export function Sidebar({
+  briefBadge = 0,
+  tenantName,
+  tenantInitial,
+  user,
+}: {
+  briefBadge?: number;
+  tenantName?: string;
+  tenantInitial?: string;
+  user?: SidebarUser;
+}) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
 
@@ -59,6 +72,8 @@ export function Sidebar({ briefBadge = 0, tenantName, tenantInitial }: { briefBa
   };
 
   const sections = buildSections(briefBadge);
+  const initial = (user?.name ?? user?.email ?? '?').charAt(0).toUpperCase();
+  const displayName = user?.name ?? user?.email?.split('@')[0] ?? 'Operator';
 
   return (
     <aside className="dash-sidebar" data-collapsed={collapsed ? 'true' : undefined}>
@@ -76,9 +91,7 @@ export function Sidebar({ briefBadge = 0, tenantName, tenantInitial }: { briefBa
       <nav className="dash-sidebar__nav">
         {sections.map((section) => (
           <div key={section.title}>
-            {!collapsed && (
-              <div className="dash-sidebar__section-label">{section.title}</div>
-            )}
+            {!collapsed && <div className="dash-sidebar__section-label">{section.title}</div>}
             {section.items.map((item) => {
               const active = pathname?.startsWith(item.href);
               return (
@@ -88,12 +101,8 @@ export function Sidebar({ briefBadge = 0, tenantName, tenantInitial }: { briefBa
                   className={`dash-sidebar__item ${active ? 'is-active' : ''}`}
                   title={collapsed ? item.label : undefined}
                 >
-                  <span className="dash-sidebar__icon" aria-hidden>
-                    {item.icon}
-                  </span>
-                  {!collapsed && (
-                    <span className="dash-sidebar__label">{item.label}</span>
-                  )}
+                  <span className="dash-sidebar__icon" aria-hidden>{item.icon}</span>
+                  {!collapsed && <span className="dash-sidebar__label">{item.label}</span>}
                   {!collapsed && item.badge !== undefined && (
                     <span className="dash-sidebar__badge">{item.badge}</span>
                   )}
@@ -104,6 +113,21 @@ export function Sidebar({ briefBadge = 0, tenantName, tenantInitial }: { briefBa
         ))}
       </nav>
       <div className="dash-sidebar__bottom">
+        {user && (
+          <div className="dash-sidebar__operator" title={collapsed ? `${user.email} · ${user.role}` : undefined}>
+            <span className="dash-sidebar__operator-avatar" aria-hidden>{initial}</span>
+            {!collapsed && (
+              <div className="dash-sidebar__operator-info">
+                <div className="dash-sidebar__operator-name">{displayName}</div>
+                <div className="dash-sidebar__operator-meta">
+                  <span className={`pill pill--${user.role === 'admin' ? 'approved' : 'suggested'}`} style={{ fontSize: 9 }}>
+                    {user.role}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         <Link
           href="/dashboard/settings"
           className={`dash-sidebar__item ${pathname?.startsWith('/dashboard/settings') ? 'is-active' : ''}`}
@@ -120,6 +144,14 @@ export function Sidebar({ briefBadge = 0, tenantName, tenantInitial }: { briefBa
           <span className="dash-sidebar__icon" aria-hidden>👤</span>
           {!collapsed && <span className="dash-sidebar__label">Account</span>}
         </Link>
+        <a
+          href="/admin/logout?redirect=/admin/login"
+          className="dash-sidebar__item"
+          title={collapsed ? 'Sign out' : undefined}
+        >
+          <span className="dash-sidebar__icon" aria-hidden>↗</span>
+          {!collapsed && <span className="dash-sidebar__label">Sign out</span>}
+        </a>
         <Link
           href="/admin"
           className="dash-sidebar__item"
