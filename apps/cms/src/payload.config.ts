@@ -23,6 +23,8 @@ import {
   Subscribers,
   Tags,
   Tenants,
+  WebhookDeliveries,
+  Webhooks,
 } from '@prism/collections';
 import { buildConfig } from 'payload';
 import sharp from 'sharp';
@@ -85,6 +87,9 @@ export default buildConfig({
     // Operator-shell collections
     Strategy,
     Agents,
+    // Webhooks + delivery log
+    Webhooks,
+    WebhookDeliveries,
   ],
   editor: lexicalEditor(),
   secret: PAYLOAD_SECRET,
@@ -161,6 +166,8 @@ export default buildConfig({
         // Operator-shell collections — tenant-scoped
         strategy: {},
         'agents-config': {},
+        // Webhooks are tenant-scoped; deliveries are global/admin (linked via webhook FK).
+        webhooks: {},
       },
       tenantField: {
         access: {

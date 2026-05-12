@@ -16,3 +16,5 @@ export { Strategy } from './strategy';
 export { Subscribers } from './subscribers';
 export { Tags } from './tags';
 export { Tenants } from './tenants';
+export { Webhooks } from './webhooks';
+export { WebhookDeliveries } from './webhook-deliveries';

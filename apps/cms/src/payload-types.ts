@@ -85,6 +85,8 @@ export interface Config {
     'audit-events': AuditEvent;
     strategy: Strategy;
     'agents-config': AgentsConfig;
+    webhooks: Webhook;
+    'webhook-deliveries': WebhookDelivery;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -110,6 +112,8 @@ export interface Config {
     'audit-events': AuditEventsSelect<false> | AuditEventsSelect<true>;
     strategy: StrategySelect<false> | StrategySelect<true>;
     'agents-config': AgentsConfigSelect<false> | AgentsConfigSelect<true>;
+    webhooks: WebhooksSelect<false> | WebhooksSelect<true>;
+    'webhook-deliveries': WebhookDeliveriesSelect<false> | WebhookDeliveriesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -1241,6 +1245,61 @@ export interface AgentsConfig {
   createdAt: string;
 }
 /**
+ * Outbound webhooks fired on content events.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "webhooks".
+ */
+export interface Webhook {
+  id: number;
+  tenant?: (number | null) | Tenant;
+  url: string;
+  events: ('content.published' | 'content.updated' | 'content.deleted')[];
+  enabled?: boolean | null;
+  /**
+   * Internal label, e.g. "Zapier production".
+   */
+  description?: string | null;
+  /**
+   * Auto-generated HMAC secret. Sent as x-prism-signature header (sha256=<hex>).
+   */
+  secret?: string | null;
+  lastDeliveredAt?: string | null;
+  /**
+   * Last delivery result (HTTP code or "error").
+   */
+  lastStatus?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Audit log of webhook delivery attempts.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "webhook-deliveries".
+ */
+export interface WebhookDelivery {
+  id: number;
+  webhook: number | Webhook;
+  event: string;
+  payloadJson?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  status: 'delivered' | 'failed';
+  responseCode?: number | null;
+  responseBody?: string | null;
+  error?: string | null;
+  deliveredAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -1335,6 +1394,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'agents-config';
         value: number | AgentsConfig;
+      } | null)
+    | ({
+        relationTo: 'webhooks';
+        value: number | Webhook;
+      } | null)
+    | ({
+        relationTo: 'webhook-deliveries';
+        value: number | WebhookDelivery;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1927,6 +1994,38 @@ export interface AgentsConfigSelect<T extends boolean = true> {
   cronSchedule?: T;
   lastRunAt?: T;
   metrics?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "webhooks_select".
+ */
+export interface WebhooksSelect<T extends boolean = true> {
+  tenant?: T;
+  url?: T;
+  events?: T;
+  enabled?: T;
+  description?: T;
+  secret?: T;
+  lastDeliveredAt?: T;
+  lastStatus?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "webhook-deliveries_select".
+ */
+export interface WebhookDeliveriesSelect<T extends boolean = true> {
+  webhook?: T;
+  event?: T;
+  payloadJson?: T;
+  status?: T;
+  responseCode?: T;
+  responseBody?: T;
+  error?: T;
+  deliveredAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
