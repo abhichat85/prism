@@ -3,88 +3,57 @@
 import { getPayload } from 'payload';
 import config from '@payload-config';
 import { revalidatePath } from 'next/cache';
+import { triggerContentPipeline } from '@prism/agents';
+import { requireOperator } from '../../_lib/requireOperator';
 
-export async function approveBriefAction(id: number): Promise<void> {
+export async function approveBriefAction(id: number): Promise<{ jobId?: string }> {
+  const { user, tenant } = await requireOperator();
   const payload = await getPayload({ config });
 
-  // Fetch the brief to get targetCollection and content
-  const brief = await payload.findByID({
-    collection: 'content-briefs',
-    id,
-    overrideAccess: true,
-  }) as {
-    title?: string;
-    topic?: string;
-    targetAudience?: string;
-    targetCollection?: string;
-    keywords?: Array<{ keyword: string }>;
-    keyPoints?: string;
-    tone?: string;
-    source?: string;
-  };
-
-  // Set status to approved
-  await payload.update({
+  // 1. Set brief status to 'approved' (triggerContentPipeline checks this)
+  const brief = await payload.update({
     collection: 'content-briefs',
     id,
     data: { status: 'approved' },
     overrideAccess: true,
-  });
+  }) as { id: number; title?: string };
 
-  // Create a draft post in the target collection (only posts for now)
-  const targetCollection = brief.targetCollection ?? 'posts';
-  if (targetCollection === 'posts') {
-    try {
-      // Find the first author to assign (system author for agent-generated content)
-      const authors = await payload.find({
-        collection: 'authors',
-        limit: 1,
-        overrideAccess: true,
-      });
-      const authorId = (authors.docs[0] as { id: number })?.id;
-      if (authorId) {
-        await payload.create({
-          collection: 'posts',
-          data: {
-            title: brief.title ?? 'Untitled',
-            excerpt: brief.topic ?? '',
-            author: authorId,
-            // Minimal body needed by rich-text editor
-            body: {
-              root: {
-                type: 'root',
-                children: [
-                  {
-                    type: 'paragraph',
-                    version: 1,
-                    children: [
-                      {
-                        type: 'text',
-                        text: brief.topic ?? '',
-                        version: 1,
-                      },
-                    ],
-                  },
-                ],
-                direction: 'ltr',
-                format: '',
-                indent: 0,
-                version: 1,
-              },
-            },
-            _status: 'draft',
-          } as Record<string, unknown>,
-          overrideAccess: true,
-        });
-      }
-    } catch {
-      // Non-fatal: post creation failure doesn't block brief approval
-    }
+  // 2. Trigger the full AI content pipeline
+  let jobId: string | undefined;
+  try {
+    jobId = await triggerContentPipeline({
+      payload,
+      briefId: String(id),
+    });
+  } catch (err) {
+    // Pipeline queueing failed — brief is still approved, operator can retry
+    // Don't throw: a queued brief with no job is better than a failed action
+    console.error('[approveBriefAction] triggerContentPipeline failed:', err);
   }
+
+  // 3. Write audit event (non-fatal)
+  try {
+    await payload.create({
+      collection: 'audit-events',
+      data: {
+        actor: user.id,
+        actorType: 'human',
+        action: 'update',
+        collection: 'content-briefs',
+        docId: String(id),
+        docTitle: brief.title ?? 'Untitled brief',
+        tenantId: String(tenant.id),
+        timestamp: new Date().toISOString(),
+        newValue: { status: 'approved', pipelineTriggered: !!jobId },
+      },
+      overrideAccess: true,
+    });
+  } catch { /* audit failure is never fatal */ }
 
   revalidatePath('/dashboard/briefs');
   revalidatePath(`/dashboard/briefs/${id}`);
-  revalidatePath('/dashboard/posts');
+  revalidatePath('/dashboard/jobs');
+  return { jobId };
 }
 
 export async function rejectBriefAction(id: number): Promise<void> {

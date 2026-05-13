@@ -17,7 +17,28 @@ type PostDoc = {
   updatedAt?: string;
   locale?: string;
   readingTime?: number;
+  headlineVariants?: Array<{
+    id?: string;
+    title?: string;
+    score?: number;
+    isWinner?: boolean;
+    impressions?: number;
+    clicks?: number;
+  }> | null;
 };
+
+async function getTenantLanguages(): Promise<string[]> {
+  try {
+    const payload = await getPayload({ config });
+    const result = await payload.find({ collection: 'tenants', limit: 1 });
+    const tenant = result.docs[0] as
+      | { translationLanguages?: Array<{ language: string }> }
+      | undefined;
+    return (tenant?.translationLanguages ?? []).map((l) => l.language).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
 
 async function getPost(id: string): Promise<PostDoc | null> {
   try {
@@ -45,7 +66,7 @@ export default async function PostDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const post = await getPost(id);
+  const [post, tenantLanguages] = await Promise.all([getPost(id), getTenantLanguages()]);
 
   if (!post) notFound();
 
@@ -98,6 +119,8 @@ export default async function PostDetailPage({
             title={post.title ?? ''}
             excerpt={post.excerpt ?? ''}
             status={status}
+            isPublished={status === 'published'}
+            tenantLanguages={tenantLanguages}
           />
         </div>
 
@@ -148,6 +171,49 @@ export default async function PostDetailPage({
                   </span>
                 ))}
               </div>
+            </div>
+          )}
+
+          {post.headlineVariants && post.headlineVariants.length > 0 && (
+            <div className="dash-side-section">
+              <div className="card-section-label">Headline variants</div>
+              {post.headlineVariants.map((v, i) => (
+                <div
+                  key={v.id ?? i}
+                  style={{
+                    marginBottom: 8,
+                    padding: '6px 0',
+                    borderBottom: '1px solid var(--surface-2)',
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: 12,
+                      color: 'var(--text-1)',
+                      lineHeight: 1.4,
+                      marginBottom: 3,
+                    }}
+                  >
+                    {v.isWinner && (
+                      <span style={{ color: 'var(--success)', marginRight: 4 }}>✓</span>
+                    )}
+                    {v.title}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: 10,
+                      color: 'var(--text-4)',
+                      fontFamily: 'var(--font-mono)',
+                      display: 'flex',
+                      gap: 10,
+                    }}
+                  >
+                    {v.score != null && <span>score: {v.score}</span>}
+                    {v.impressions != null && <span>{v.impressions} impr</span>}
+                    {v.clicks != null && <span>{v.clicks} clicks</span>}
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 

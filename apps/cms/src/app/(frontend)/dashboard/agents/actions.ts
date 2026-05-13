@@ -80,11 +80,29 @@ export async function runAgentAction(id: number): Promise<void> {
     overrideAccess: true,
   });
 
-  await triggerAgentRun({
+  const result = await triggerAgentRun({
     agentConfigId: id,
     tenantId: tenant.id,
     triggeredBy: 'manual',
   });
+
+  // Write audit event
+  try {
+    await payload.create({
+      collection: 'audit-events',
+      data: {
+        actor: tenant.id,
+        actorType: 'human',
+        action: 'create',
+        collection: 'agent-jobs',
+        docId: String(result.agentJobId),
+        docTitle: `Agent run #${result.agentJobId}`,
+        tenantId: String(tenant.id),
+        timestamp: new Date().toISOString(),
+      },
+      overrideAccess: true,
+    });
+  } catch { /* non-fatal */ }
 
   revalidatePath('/dashboard/agents');
   revalidatePath('/dashboard/command');
