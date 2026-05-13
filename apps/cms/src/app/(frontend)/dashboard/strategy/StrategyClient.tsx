@@ -7,6 +7,7 @@ import {
   updatePillarsAction,
   addVoiceTraitAction,
   removeVoiceTraitAction,
+  createStrategyAction,
 } from './actions';
 
 type Pillar = { name: string; weight: number; description?: string };
@@ -257,5 +258,23 @@ export function VoiceTraitEditor({
         Agents reference this when generating briefs. Edit to retune the whole pipeline.
       </p>
     </div>
+  );
+}
+
+export function CreateStrategyButton() {
+  const [isPending, startTransition] = useTransition();
+  return (
+    <button
+      type="button"
+      className="btn btn--primary"
+      disabled={isPending}
+      onClick={() =>
+        startTransition(async () => {
+          await createStrategyAction({});
+        })
+      }
+    >
+      {isPending ? 'Creating…' : 'Initialize strategy'}
+    </button>
   );
 }
