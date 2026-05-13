@@ -3,7 +3,13 @@
 import { useRef, useEffect, useTransition } from 'react';
 import { createDistributionAction } from './actions';
 
-export function AddChannelModal({ onClose }: { onClose: () => void }) {
+export function AddChannelModal({
+  posts,
+  onClose,
+}: {
+  posts: Array<{ id: number; title: string }>;
+  onClose: () => void;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -46,8 +52,18 @@ export function AddChannelModal({ onClose }: { onClose: () => void }) {
           <textarea name="content" className="dash-modal__textarea" rows={4} required placeholder="Post content for the target platform…" />
         </label>
         <label className="dash-modal__label">
-          Source Post ID
-          <input name="sourcePostId" type="number" className="dash-modal__input" required placeholder="1" />
+          Source post
+          <select name="sourcePostId" className="dash-modal__select" required>
+            <option value="">— select a published post —</option>
+            {posts.map((p) => (
+              <option key={p.id} value={p.id}>{p.title}</option>
+            ))}
+          </select>
+          {posts.length === 0 && (
+            <span style={{ fontSize: 11, color: 'var(--text-4)', marginTop: 4, display: 'block' }}>
+              No published posts yet. Publish a post first.
+            </span>
+          )}
         </label>
         <label className="dash-modal__label">
           Schedule (optional)

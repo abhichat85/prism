@@ -37,6 +37,7 @@ function buildSections(briefBadge: number): NavSection[] {
           badge: briefBadge > 0 ? briefBadge : undefined,
         },
         { href: '/dashboard/distribution', icon: '📤', label: 'Distribution' },
+        { href: '/dashboard/tags', icon: '🏷️', label: 'Tags' },
       ],
     },
     {
