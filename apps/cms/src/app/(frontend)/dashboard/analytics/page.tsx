@@ -47,10 +47,37 @@ function buildFilterHref(
   return `/dashboard/analytics${qs ? `?${qs}` : ''}`;
 }
 
-async function getAnalyticsData(days: number) {
+const emptyResult = {
+  subscribersTotal: 0,
+  postsTotal: 0,
+  totalViews: 0,
+  totalVisitors: 0,
+  avgBounce: null as number | null,
+  totalConversions: 0,
+  recentRows: [] as PerfDoc[],
+  chartData: [] as ChartDatum[],
+  postBarData: [] as PostDatum[],
+  hasData: false,
+  noDataReason: undefined as string | undefined,
+};
+
+async function getAnalyticsData(days: number, typeFilter?: string, pillarFilter?: string) {
+  // For non-posts content types, we have no data yet
+  if (typeFilter && typeFilter !== 'posts') {
+    return {
+      ...emptyResult,
+      hasData: false,
+      noDataReason: `Analytics for ${typeFilter} content will be available once those collections are wired to performance tracking.`,
+    };
+  }
+
   try {
     const payload = await getPayload({ config });
     const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+
+    const where: Record<string, unknown> = { measuredAt: { greater_than: since } };
+    if (typeFilter) where.contentType = { equals: typeFilter };
+    if (pillarFilter) where.pillar = { equals: pillarFilter };
 
     const [perf, subscribers, posts] = await Promise.all([
       payload
@@ -58,7 +85,7 @@ async function getAnalyticsData(days: number) {
           collection: 'content-performance',
           limit: 100,
           sort: '-measuredAt',
-          where: { measuredAt: { greater_than: since } },
+          where,
         })
         .catch(() => ({ docs: [], totalDocs: 0 })),
       payload.find({ collection: 'subscribers', limit: 0 }).catch(() => ({ totalDocs: 0 })),
@@ -122,20 +149,10 @@ async function getAnalyticsData(days: number) {
       chartData,
       postBarData,
       hasData: rows.length > 0,
+      noDataReason: undefined as string | undefined,
     };
   } catch {
-    return {
-      subscribersTotal: 0,
-      postsTotal: 0,
-      totalViews: 0,
-      totalVisitors: 0,
-      avgBounce: null,
-      totalConversions: 0,
-      recentRows: [] as PerfDoc[],
-      chartData: [] as ChartDatum[],
-      postBarData: [] as PostDatum[],
-      hasData: false,
-    };
+    return { ...emptyResult };
   }
 }
 
@@ -176,7 +193,10 @@ export default async function AnalyticsPage({
     type: activeType,
   };
 
-  const [d, pillars] = await Promise.all([getAnalyticsData(days), getStrategyPillars()]);
+  const [d, pillars] = await Promise.all([
+    getAnalyticsData(days, activeType, activePillar),
+    getStrategyPillars(),
+  ]);
 
   return (
     <>
@@ -232,13 +252,11 @@ export default async function AnalyticsPage({
           </div>
         )}
 
-        {/* Pillar selected banner */}
         {activePillar && (
           <div className="ai-banner" style={{ marginBottom: 14 }}>
             <span className="ai-banner__dot" aria-hidden />
             <span className="ai-banner__text">
-              Pillar-level filtering will be available when content is tagged with strategy
-              pillars.
+              Showing all posts — pillar-level breakdown requires content to be tagged with strategy pillars.
             </span>
           </div>
         )}
@@ -365,17 +383,24 @@ export default async function AnalyticsPage({
           >
             <div className="card-section-label">No performance data yet</div>
             <p style={{ color: 'var(--text-3)', fontSize: 13, maxWidth: 360 }}>
-              Connect an analytics source (Plausible, GA4) and push events to the{' '}
-              <code>content-performance</code> collection via the API to start seeing insights
-              here.
+              {d.noDataReason
+                ? d.noDataReason
+                : <>
+                    Connect an analytics source (Plausible, GA4) and push events to the{' '}
+                    <code>content-performance</code> collection via the API to start seeing insights
+                    here.
+                  </>
+              }
             </p>
-            <a
-              href="/admin/collections/content-performance"
-              className="btn btn--ghost"
-              style={{ marginTop: 4 }}
-            >
-              View collection →
-            </a>
+            {!d.noDataReason && (
+              <a
+                href="/admin/collections/content-performance"
+                className="btn btn--ghost"
+                style={{ marginTop: 4 }}
+              >
+                View collection →
+              </a>
+            )}
           </div>
         )}
       </div>

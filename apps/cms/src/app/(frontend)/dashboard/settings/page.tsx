@@ -5,6 +5,7 @@ import { Topbar } from '../_components/Topbar';
 import { requireOperator } from '../_lib/requireOperator';
 import { WebhookForm } from './WebhookForm';
 import { DeliveryLog } from './DeliveryLog';
+import { ApiKeyDisplay } from './ApiKeyDisplay';
 
 export const metadata = { title: 'Settings · PRISM' };
 
@@ -42,9 +43,24 @@ async function getWebhooks(tenantId: number): Promise<WebhookDoc[]> {
   }
 }
 
+async function getTenantKeys(tenantId: number): Promise<{ apiKey?: string; agentApiKey?: string }> {
+  try {
+    const payload = await getPayload({ config });
+    const tenant = await payload.findByID({
+      collection: 'tenants',
+      id: tenantId,
+      overrideAccess: true,
+    }) as { apiKey?: string; agentApiKey?: string };
+    return { apiKey: tenant.apiKey, agentApiKey: tenant.agentApiKey };
+  } catch {
+    return {};
+  }
+}
+
 function buildSections(
   webhooks: WebhookDoc[],
   tenantId: number,
+  keys: { apiKey?: string; agentApiKey?: string },
 ): SettingsSection[] {
   return [
     {
@@ -146,21 +162,23 @@ function buildSections(
     {
       id: 'api-keys',
       label: 'API keys',
-      description: 'Generate keys for the public read API and the MCP server.',
-      adminPath: '/admin',
+      description: 'Read API key and agent key for external integrations.',
       content: (
         <div>
-          <p className="dash-editor__text dash-editor__text--muted">
-            API keys are managed in the admin panel. Each key can be scoped to
-            read-only access for specific collections.
+          <ApiKeyDisplay
+            label="Consumer key (prk_*)"
+            keyValue={keys.apiKey}
+            description="Read-only access to your published content via the @prism/client SDK."
+          />
+          <ApiKeyDisplay
+            label="Agent key (prag_*)"
+            keyValue={keys.agentApiKey}
+            description="Write access for agent operations and the MCP server. Keep this secret."
+          />
+          <p className="dash-editor__text dash-editor__text--muted" style={{ marginTop: 16, fontSize: 11 }}>
+            Keys are generated automatically. To rotate a key, contact your admin or regenerate it in the{' '}
+            <a href="/admin/collections/tenants" style={{ color: 'var(--accent-glow)' }}>admin panel</a>.
           </p>
-          <a
-            href="/admin"
-            className="btn btn--secondary"
-            style={{ marginTop: 14, display: 'inline-block' }}
-          >
-            Manage API keys →
-          </a>
         </div>
       ),
     },
@@ -232,8 +250,11 @@ export default async function SettingsPage({
 }) {
   const { tenant } = await requireOperator();
   const activeId = searchParams?.section ?? 'general';
-  const webhooks = activeId === 'webhooks' ? await getWebhooks(tenant.id) : [];
-  const sections = buildSections(webhooks, tenant.id);
+  const [webhooks, keys] = await Promise.all([
+    activeId === 'webhooks' ? getWebhooks(tenant.id) : Promise.resolve([] as WebhookDoc[]),
+    activeId === 'api-keys' ? getTenantKeys(tenant.id) : Promise.resolve({}),
+  ]);
+  const sections = buildSections(webhooks, tenant.id, keys);
   const active = sections.find((s) => s.id === activeId) ?? sections[0]!;
 
   return (
