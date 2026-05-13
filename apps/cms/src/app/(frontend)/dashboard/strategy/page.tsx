@@ -2,6 +2,7 @@ import { getPayload } from 'payload';
 import config from '@payload-config';
 import { Topbar } from '../_components/Topbar';
 import { PillarsEditor, VoiceTraitEditor } from './StrategyClient';
+import { InitStrategyButton } from './InitStrategyButton';
 
 export const metadata = { title: 'Strategy · PRISM' };
 
@@ -51,10 +52,12 @@ export default async function StrategyPage() {
         crumbs={[{ label: 'Operator' }, { label: 'Strategy' }]}
         title="Strategy"
         actions={
-          <>
-            <button type="button" className="btn btn--ghost">Edit voice</button>
-            <button type="button" className="btn btn--primary">+ Pillar</button>
-          </>
+          strategyId !== null ? (
+            <>
+              <button type="button" className="btn btn--ghost">Edit voice</button>
+              <button type="button" className="btn btn--primary">+ Pillar</button>
+            </>
+          ) : null
         }
       />
       <div className="dash-content fade-in">
@@ -78,9 +81,14 @@ export default async function StrategyPage() {
             {strategyId !== null ? (
               <PillarsEditor strategyId={strategyId} pillars={pillars} />
             ) : (
-              <p className="dash-editor__text dash-editor__text--muted">
-                No pillars set yet. Add one to start guiding your content mix.
-              </p>
+              <div className="empty-state">
+                <div style={{ fontSize: 32, marginBottom: 12 }}>💡</div>
+                <h3>No strategy set up yet</h3>
+                <p>
+                  Define content pillars and voice traits to guide your entire content pipeline.
+                </p>
+                <InitStrategyButton />
+              </div>
             )}
           </div>
 
@@ -90,21 +98,9 @@ export default async function StrategyPage() {
             {strategyId !== null ? (
               <VoiceTraitEditor strategyId={strategyId} traits={traits} />
             ) : (
-              <>
-                <p className="dash-editor__text dash-editor__text--muted">
-                  No voice traits set yet. Define a few words that shape every brief.
-                </p>
-                <p
-                  style={{
-                    fontSize: 11,
-                    color: 'var(--text-4)',
-                    marginTop: 14,
-                    lineHeight: 1.5,
-                  }}
-                >
-                  Agents reference this when generating briefs. Edit to retune the whole pipeline.
-                </p>
-              </>
+              <p className="dash-editor__text dash-editor__text--muted">
+                Initialize strategy to enable voice editing.
+              </p>
             )}
           </div>
 

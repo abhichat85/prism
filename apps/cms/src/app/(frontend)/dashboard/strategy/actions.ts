@@ -3,6 +3,7 @@
 import { getPayload } from 'payload';
 import config from '@payload-config';
 import { revalidatePath } from 'next/cache';
+import { requireOperator } from '../_lib/requireOperator';
 
 export async function updatePillarsAction(
   strategyId: number,
@@ -128,4 +129,22 @@ export async function removeVoiceTraitAction(
     overrideAccess: true,
   });
   revalidatePath('/dashboard/strategy');
+}
+
+export async function createStrategyAction(data: {
+  brandStatement?: string;
+}): Promise<{ id: number }> {
+  await requireOperator();
+  const payload = await getPayload({ config });
+  const doc = await payload.create({
+    collection: 'strategy',
+    data: {
+      name: 'Strategy',
+      pillars: [],
+      voiceTraits: [],
+    },
+    overrideAccess: true,
+  });
+  revalidatePath('/dashboard/strategy');
+  return { id: doc.id as number };
 }
