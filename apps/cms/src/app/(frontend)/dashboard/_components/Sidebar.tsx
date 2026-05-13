@@ -29,15 +29,22 @@ function buildSections(briefBadge: number): NavSection[] {
     {
       title: 'Content',
       items: [
-        { href: '/dashboard/posts', icon: '📄', label: 'Posts' },
         {
           href: '/dashboard/briefs',
           icon: '📝',
           label: 'Briefs',
           badge: briefBadge > 0 ? briefBadge : undefined,
         },
+        { href: '/dashboard/posts', icon: '📄', label: 'Posts' },
+        { href: '/dashboard/newsletters', icon: '📧', label: 'Newsletters' },
         { href: '/dashboard/distribution', icon: '📤', label: 'Distribution' },
         { href: '/dashboard/tags', icon: '🏷️', label: 'Tags' },
+      ],
+    },
+    {
+      title: 'Audience',
+      items: [
+        { href: '/dashboard/subscribers', icon: '👥', label: 'Subscribers' },
       ],
     },
     {
