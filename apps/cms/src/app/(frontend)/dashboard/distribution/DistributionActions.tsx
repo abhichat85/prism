@@ -8,7 +8,7 @@ export function AddChannelButton() {
   return (
     <>
       <button type="button" className="btn btn--primary" onClick={() => setOpen(true)}>
-        + Channel
+        + New distribution
       </button>
       {open && <AddChannelModal onClose={() => setOpen(false)} />}
     </>

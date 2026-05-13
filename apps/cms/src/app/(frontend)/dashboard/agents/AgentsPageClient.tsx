@@ -137,16 +137,16 @@ export function AgentsPageClient({
 
               {!showTemplates && (
                 <div style={{ background: 'var(--surface-1)', borderRadius: 'var(--radius-md)', padding: '8px 12px', marginBottom: 12 }}>
-                  {(TYPE_STATS[type ?? ''] ?? ['runs', 'output', 'success Rate']).map((stat) => {
-                    const key = stat.replace(/\s+/g, '');
-                    const val = metrics?.[key] ?? metrics?.[stat] ?? '—';
-                    return (
+                  {metrics && Object.keys(metrics).length > 0 ? (
+                    <MetricsBlock metrics={metrics} />
+                  ) : (
+                    (TYPE_STATS[type ?? ''] ?? ['runs', 'output', 'successRate']).map((stat) => (
                       <div className="dash-side-row" key={stat} style={{ padding: '3px 0' }}>
                         <span className="dash-side-row__k" style={{ textTransform: 'capitalize' }}>{stat}</span>
-                        <span className="dash-side-row__v">{String(val)}</span>
+                        <span className="dash-side-row__v">—</span>
                       </div>
-                    );
-                  })}
+                    ))
+                  )}
                 </div>
               )}
 

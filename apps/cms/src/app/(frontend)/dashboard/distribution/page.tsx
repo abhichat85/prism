@@ -7,17 +7,20 @@ export const metadata = { title: 'Distribution · PRISM' };
 
 type DistDoc = {
   id: string | number;
-  channel?: string;
+  platform?: string;
+  content?: string;
   status?: string;
   scheduledAt?: string;
-  type?: string;
+  publishedAt?: string;
+  sourcePost?: { id?: string | number; title?: string } | string | number | null;
+  externalUrl?: string | null;
 };
 
-const CHANNEL_TYPES = [
-  { icon: '📧', type: 'email', label: 'Email newsletter' },
-  { icon: '📡', type: 'rss', label: 'RSS feed' },
-  { icon: '🔗', type: 'webhook', label: 'Webhook' },
-  { icon: '📣', type: 'social', label: 'Social syndication' },
+const PLATFORM_CARDS = [
+  { icon: '💼', platform: 'linkedin', label: 'LinkedIn' },
+  { icon: '𝕏', platform: 'twitter', label: 'Twitter/X' },
+  { icon: '🦋', platform: 'bluesky', label: 'Bluesky' },
+  { icon: '🐘', platform: 'mastodon', label: 'Mastodon' },
 ];
 
 async function getDistributions(): Promise<DistDoc[]> {
@@ -42,11 +45,11 @@ export default async function DistributionPage({
   const tab = searchParams?.tab === 'schedule' ? 'schedule' : 'channels';
   const dists = await getDistributions();
 
-  // Split into upcoming (scheduled) and sent
+  // Split into upcoming (scheduled) and published
   const upcoming = dists.filter(
-    (d) => d.status !== 'sent' && d.scheduledAt && new Date(d.scheduledAt) > new Date(),
+    (d) => d.status !== 'published' && d.scheduledAt && new Date(d.scheduledAt) > new Date(),
   );
-  const sent = dists.filter((d) => d.status === 'sent');
+  const sent = dists.filter((d) => d.status === 'published');
 
   return (
     <>
@@ -75,7 +78,7 @@ export default async function DistributionPage({
         {tab === 'channels' ? (
           // ─── Channels tab ────────────────────────────────────────────────
           <div>
-            {/* Channel type cards */}
+            {/* Platform cards */}
             <div
               style={{
                 display: 'grid',
@@ -84,10 +87,10 @@ export default async function DistributionPage({
                 marginBottom: 24,
               }}
             >
-              {CHANNEL_TYPES.map((ch) => {
-                const configured = dists.filter((d) => d.type === ch.type);
+              {PLATFORM_CARDS.map((pc) => {
+                const count = dists.filter((d) => d.platform === pc.platform).length;
                 return (
-                  <div key={ch.type} className="card">
+                  <div key={pc.platform} className="card">
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
                       <span
                         style={{
@@ -103,14 +106,14 @@ export default async function DistributionPage({
                         }}
                         aria-hidden
                       >
-                        {ch.icon}
+                        {pc.icon}
                       </span>
                       <div>
                         <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-1)' }}>
-                          {ch.label}
+                          {pc.label}
                         </div>
                         <div style={{ fontSize: 11, color: 'var(--text-4)', fontFamily: 'var(--font-mono)' }}>
-                          {configured.length} configured
+                          {count} distribution{count === 1 ? '' : 's'}
                         </div>
                       </div>
                     </div>
@@ -122,13 +125,13 @@ export default async function DistributionPage({
               })}
             </div>
 
-            {/* Channels table */}
+            {/* Distributions table */}
             {dists.length === 0 ? (
               <div className="empty-state">
-                <h3>No channels configured</h3>
+                <h3>No distributions yet</h3>
                 <p>
-                  Add a channel to start shipping content. Email, RSS, webhook, or social — you
-                  choose where approved content goes.
+                  Create a distribution to start shipping content to LinkedIn, Twitter/X, Bluesky,
+                  or Mastodon.
                 </p>
                 <AddChannelButton />
               </div>
@@ -138,10 +141,10 @@ export default async function DistributionPage({
                   className="dash-table__head"
                   style={{ gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr' }}
                 >
-                  <div>Channel</div>
+                  <div>Platform</div>
                   <div>Type</div>
                   <div>Status</div>
-                  <div>Last send</div>
+                  <div>Scheduled</div>
                   <div>Actions</div>
                 </div>
                 {dists.map((d) => (
@@ -151,17 +154,21 @@ export default async function DistributionPage({
                     style={{ gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr' }}
                   >
                     <div>
-                      <div className="dash-table__title">{d.channel ?? '—'}</div>
+                      <div className="dash-table__title">{d.platform ?? '—'}</div>
                     </div>
-                    <div className="dash-table__cell">{d.type ?? '—'}</div>
+                    <div className="dash-table__cell">
+                      {PLATFORM_CARDS.find((pc) => pc.platform === d.platform)?.label ?? d.platform ?? '—'}
+                    </div>
                     <div>
                       <span
                         className={`pill ${
-                          d.status === 'sent'
+                          d.status === 'published'
                             ? 'pill--approved'
                             : d.status === 'scheduled'
                               ? 'pill--review'
-                              : 'pill--draft'
+                              : d.status === 'failed'
+                                ? 'pill--failed'
+                                : 'pill--idle'
                         }`}
                       >
                         {d.status ?? '—'}
@@ -198,7 +205,7 @@ export default async function DistributionPage({
                         style={{ background: 'var(--accent-glow)' }}
                         aria-hidden
                       />
-                      <span className="dash-feed-item__text">{d.channel ?? 'Unnamed channel'}</span>
+                      <span className="dash-feed-item__text">{d.platform ?? 'Unknown platform'}</span>
                       <span className="dash-feed-item__time">
                         {d.scheduledAt ? new Date(d.scheduledAt).toLocaleDateString() : '—'}
                       </span>
@@ -208,10 +215,10 @@ export default async function DistributionPage({
               </div>
 
               <div className="card">
-                <div className="card-section-label">Recently sent</div>
+                <div className="card-section-label">Recently published</div>
                 {sent.length === 0 ? (
                   <p className="dash-editor__text dash-editor__text--muted" style={{ marginTop: 8 }}>
-                    No sent distributions yet.
+                    No published distributions yet.
                   </p>
                 ) : (
                   sent.slice(0, 5).map((d) => (
@@ -221,9 +228,13 @@ export default async function DistributionPage({
                         style={{ background: 'var(--success)' }}
                         aria-hidden
                       />
-                      <span className="dash-feed-item__text">{d.channel ?? 'Unnamed channel'}</span>
+                      <span className="dash-feed-item__text">{d.platform ?? 'Unknown platform'}</span>
                       <span className="dash-feed-item__time">
-                        {d.scheduledAt ? new Date(d.scheduledAt).toLocaleDateString() : '—'}
+                        {d.publishedAt
+                          ? new Date(d.publishedAt).toLocaleDateString()
+                          : d.scheduledAt
+                            ? new Date(d.scheduledAt).toLocaleDateString()
+                            : '—'}
                       </span>
                     </div>
                   ))

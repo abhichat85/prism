@@ -28,6 +28,7 @@ function buildSections(briefBadge: number): NavSection[] {
     {
       title: 'Content',
       items: [
+        { href: '/dashboard/posts', icon: '📄', label: 'Posts' },
         {
           href: '/dashboard/briefs',
           icon: '📝',

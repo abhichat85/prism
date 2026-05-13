@@ -28,6 +28,8 @@ const FILTER_CHIPS = [
   { label: 'Suggested', value: 'suggested' },
   { label: 'Approved', value: 'approved' },
   { label: 'In Progress', value: 'in_progress' },
+  { label: 'Completed', value: 'completed' },
+  { label: 'Failed', value: 'failed' },
   { label: 'Dismissed', value: 'dismissed' },
 ] as const;
 

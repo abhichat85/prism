@@ -55,6 +55,7 @@ export function BriefDetailClient({
         title,
         topic,
         targetAudience,
+        keyPoints,
         keywords,
       });
     });
