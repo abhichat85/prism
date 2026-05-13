@@ -23,6 +23,7 @@ function buildSections(briefBadge: number): NavSection[] {
         { href: '/dashboard/command', icon: '⚡', label: 'Command' },
         { href: '/dashboard/strategy', icon: '💡', label: 'Strategy' },
         { href: '/dashboard/agents', icon: '🤖', label: 'Agents' },
+        { href: '/dashboard/jobs', icon: '📋', label: 'Jobs' },
       ],
     },
     {

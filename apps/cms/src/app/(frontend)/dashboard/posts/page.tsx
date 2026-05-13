@@ -19,23 +19,25 @@ const PILL_MAP: Record<string, string> = {
 type PostDoc = {
   id: number;
   title?: string;
+  slug?: string;
   _status?: string;
+  excerpt?: string;
+  author?: { id: number; name?: string; email?: string } | number | null;
+  tags?: Array<{ id: number; name?: string } | number> | null;
   publishedAt?: string;
   updatedAt?: string;
-  author?: { id: number; name?: string; email?: string } | number | null;
-  excerpt?: string;
+  locale?: string;
 };
 
-async function getPosts(status?: string) {
+async function getPosts(status?: string): Promise<PostDoc[]> {
   try {
     const payload = await getPayload({ config });
-    const where = status ? { _status: { equals: status } } : {};
     const result = await payload.find({
       collection: 'posts',
       limit: 50,
       sort: '-updatedAt',
       depth: 1,
-      ...(status ? { where } : {}),
+      ...(status ? { where: { _status: { equals: status } } } : {}),
       overrideAccess: true,
     });
     return result.docs as PostDoc[];
@@ -47,9 +49,10 @@ async function getPosts(status?: string) {
 export default async function PostsPage({
   searchParams,
 }: {
-  searchParams?: { status?: string };
+  searchParams?: Promise<{ _status?: string }> | { _status?: string };
 }) {
-  const activeStatus = searchParams?.status;
+  const resolvedParams = searchParams instanceof Promise ? await searchParams : (searchParams ?? {});
+  const activeStatus = resolvedParams._status;
   const posts = await getPosts(activeStatus);
 
   return (
@@ -67,7 +70,7 @@ export default async function PostsPage({
         <div className="dash-filter-bar">
           {FILTER_CHIPS.map((chip) => {
             const href = chip.value
-              ? `/dashboard/posts?status=${chip.value}`
+              ? `/dashboard/posts?_status=${chip.value}`
               : '/dashboard/posts';
             const isActive =
               activeStatus === chip.value ||
@@ -99,11 +102,12 @@ export default async function PostsPage({
           <div className="dash-table">
             <div
               className="dash-table__head"
-              style={{ gridTemplateColumns: '3fr 1fr 1fr 1fr' }}
+              style={{ gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr' }}
             >
               <div>Title</div>
               <div>Status</div>
               <div>Author</div>
+              <div>Tags</div>
               <div>Updated</div>
             </div>
             {posts.map((post) => {
@@ -113,14 +117,13 @@ export default async function PostsPage({
                 post.author && typeof post.author === 'object'
                   ? (post.author.name ?? post.author.email ?? '—')
                   : '—';
+              const tagCount = post.tags?.length ?? 0;
               return (
-                <a
+                <Link
                   key={post.id}
-                  href={`/admin/collections/posts/${post.id}`}
+                  href={`/dashboard/posts/${post.id}`}
                   className="dash-table__row"
-                  style={{ gridTemplateColumns: '3fr 1fr 1fr 1fr' }}
-                  target="_blank"
-                  rel="noopener"
+                  style={{ gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr' }}
                 >
                   <div>
                     <div className="dash-table__title">{post.title ?? 'Untitled'}</div>
@@ -145,11 +148,14 @@ export default async function PostsPage({
                   </div>
                   <div className="dash-table__cell">{authorName}</div>
                   <div className="dash-table__cell">
-                    {(post.publishedAt ?? post.updatedAt)
-                      ? new Date(post.publishedAt ?? post.updatedAt ?? '').toLocaleDateString()
+                    {tagCount > 0 ? `${tagCount} tag${tagCount === 1 ? '' : 's'}` : '—'}
+                  </div>
+                  <div className="dash-table__cell">
+                    {post.updatedAt
+                      ? new Date(post.updatedAt).toLocaleDateString()
                       : '—'}
                   </div>
-                </a>
+                </Link>
               );
             })}
           </div>
