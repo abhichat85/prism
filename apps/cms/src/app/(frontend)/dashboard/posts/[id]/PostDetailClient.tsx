@@ -64,7 +64,13 @@ export function PostDetailClient({
         }}
       />
 
-      <div className="dash-editor__subtitle">Post detail · edit title and excerpt below</div>
+      <div className="dash-editor__subtitle">
+        Post detail · edit title and excerpt below ·{' '}
+        <a href={`/admin/collections/posts/${id}`} style={{ color: 'var(--accent-glow)' }} target="_blank" rel="noopener">
+          open in Admin
+        </a>{' '}
+        for full body editing
+      </div>
 
       <section className="dash-editor__section">
         <div className="card-section-label">Excerpt</div>
@@ -145,6 +151,15 @@ export function PostDetailClient({
               >
                 {isTranslatePending ? '…' : `🌐 Translate (${tenantLanguages.join(', ')})`}
               </button>
+            )}
+            {tenantLanguages.length === 0 && (
+              <span style={{ fontSize: 11, color: 'var(--text-4)' }}>
+                🌐 Configure translation languages in{' '}
+                <a href="/dashboard/settings" style={{ color: 'var(--accent-glow)' }}>
+                  Settings
+                </a>{' '}
+                to enable translation.
+              </span>
             )}
           </div>
           {pipelineQueued && (

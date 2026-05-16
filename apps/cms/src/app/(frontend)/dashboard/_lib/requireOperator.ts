@@ -9,6 +9,8 @@ export type OperatorContext = {
   tenant: { id: number; name?: string };
 };
 
+const TENANT_COOKIE = 'prism-active-tenant';
+
 export async function requireOperator(opts?: { next?: string }): Promise<OperatorContext> {
   const hdrs = await headers();
   const payload = await getPayload({ config });
@@ -24,10 +26,40 @@ export async function requireOperator(opts?: { next?: string }): Promise<Operato
     redirect('/admin?error=insufficient-role');
   }
 
-  const tenantResult = await payload.find({ collection: 'tenants', limit: 1 });
-  const tenant = tenantResult.docs[0];
+  // Check for an active-tenant cookie
+  const jar = await cookies();
+  const preferredId = jar.get(TENANT_COOKIE)?.value;
+
+  let tenant: { id: number; name?: string } | undefined;
+
+  if (preferredId) {
+    try {
+      const doc = await payload.findByID({
+        collection: 'tenants',
+        id: Number(preferredId),
+        overrideAccess: true,
+      });
+      if (doc) {
+        tenant = {
+          id: doc.id as number,
+          name: (doc as { name?: string }).name,
+        };
+      }
+    } catch {
+      // cookie points to a deleted/invalid tenant — fall through to default
+    }
+  }
+
   if (!tenant) {
-    throw new Error('No tenant configured. Create one in /admin/collections/tenants.');
+    const tenantResult = await payload.find({ collection: 'tenants', limit: 1 });
+    const firstTenant = tenantResult.docs[0];
+    if (!firstTenant) {
+      throw new Error('No tenant configured. Create one in /admin/collections/tenants.');
+    }
+    tenant = {
+      id: firstTenant.id as number,
+      name: (firstTenant as { name?: string }).name,
+    };
   }
 
   return {
@@ -37,9 +69,6 @@ export async function requireOperator(opts?: { next?: string }): Promise<Operato
       name: (user as { name?: string }).name,
       role: user.role as string,
     },
-    tenant: {
-      id: tenant.id as number,
-      name: (tenant as { name?: string }).name,
-    },
+    tenant,
   };
 }

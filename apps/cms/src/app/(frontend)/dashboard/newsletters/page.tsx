@@ -172,7 +172,7 @@ export default async function NewslettersPage({
               return (
                 <a
                   key={newsletter.id}
-                  href={`/admin/collections/newsletters/${newsletter.id}`}
+                  href={`/dashboard/newsletters/${newsletter.id}`}
                   className="dash-table__row"
                   style={{ gridTemplateColumns: '3fr 1.5fr 1fr 1fr 1fr' }}
                 >

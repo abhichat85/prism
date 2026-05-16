@@ -3,6 +3,8 @@ import config from '@payload-config';
 import { Topbar } from '../_components/Topbar';
 import { PillarsEditor, VoiceTraitEditor } from './StrategyClient';
 import { InitStrategyButton } from './InitStrategyButton';
+import { BrandStatementEditor } from './BrandStatementEditor';
+import { ScanButton } from './ScanButton';
 
 export const metadata = { title: 'Strategy · PRISM' };
 
@@ -54,7 +56,7 @@ export default async function StrategyPage() {
         actions={
           strategyId !== null ? (
             <>
-              <button type="button" className="btn btn--ghost">Edit voice</button>
+              <ScanButton />
               <button type="button" className="btn btn--primary">+ Pillar</button>
             </>
           ) : null
@@ -63,15 +65,10 @@ export default async function StrategyPage() {
       <div className="dash-content fade-in">
         <div className="dash-strategy">
           {/* Brand statement — spans full width when present */}
-          {brandText && (
+          {strategyId !== null && (
             <div className="card" style={{ gridColumn: '1 / -1' }}>
               <div className="card-section-label">Brand statement</div>
-              <p
-                className="dash-editor__text"
-                style={{ fontStyle: 'italic', lineHeight: 1.65 }}
-              >
-                &ldquo;{brandText}&rdquo;
-              </p>
+              <BrandStatementEditor strategyId={strategyId} initialText={brandText} />
             </div>
           )}
 

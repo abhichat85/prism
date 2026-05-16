@@ -55,6 +55,7 @@ export async function publishPostAction(id: number): Promise<void> {
 }
 
 export async function unpublishPostAction(id: number): Promise<void> {
+  const { user, tenant } = await requireOperator();
   const payload = await getPayload({ config });
   await payload.update({
     collection: 'posts',
@@ -62,12 +63,32 @@ export async function unpublishPostAction(id: number): Promise<void> {
     data: { _status: 'draft' } as Record<string, unknown>,
     overrideAccess: true,
   });
+
+  try {
+    const post = await payload.findByID({ collection: 'posts', id, overrideAccess: true }) as { title?: string };
+    await payload.create({
+      collection: 'audit-events',
+      data: {
+        actor: user.id,
+        actorType: 'human',
+        action: 'update',
+        collection: 'posts',
+        docId: String(id),
+        docTitle: post.title ?? 'Untitled post',
+        tenantId: String(tenant.id),
+        timestamp: new Date().toISOString(),
+        newValue: { _status: 'draft' },
+      },
+      overrideAccess: true,
+    });
+  } catch { /* audit failure is never fatal */ }
+
   revalidatePath('/dashboard/posts');
   revalidatePath(`/dashboard/posts/${id}`);
 }
 
 export async function repurposePostAction(id: number): Promise<{ jobId: string }> {
-  await requireOperator();
+  const { user, tenant } = await requireOperator();
   const payload = await getPayload({ config });
 
   const post = (await payload.findByID({
@@ -86,6 +107,24 @@ export async function repurposePostAction(id: number): Promise<{ jobId: string }
     postId: String(id),
   });
 
+  try {
+    await payload.create({
+      collection: 'audit-events',
+      data: {
+        actor: user.id,
+        actorType: 'human',
+        action: 'create',
+        collection: 'agent-jobs',
+        docId: jobId,
+        docTitle: 'Repurpose pipeline',
+        tenantId: String(tenant.id),
+        timestamp: new Date().toISOString(),
+        newValue: { pipeline: 'repurpose', postId: String(id) },
+      },
+      overrideAccess: true,
+    });
+  } catch { /* audit failure is never fatal */ }
+
   revalidatePath(`/dashboard/posts/${id}`);
   revalidatePath('/dashboard/jobs');
   revalidatePath('/dashboard/distribution');
@@ -96,7 +135,7 @@ export async function translatePostAction(
   id: number,
   languages: string[],
 ): Promise<{ jobId: string }> {
-  await requireOperator();
+  const { user, tenant } = await requireOperator();
   const payload = await getPayload({ config });
 
   const post = (await payload.findByID({
@@ -115,6 +154,24 @@ export async function translatePostAction(
     postId: String(id),
     languages: languages.length > 0 ? languages : undefined,
   });
+
+  try {
+    await payload.create({
+      collection: 'audit-events',
+      data: {
+        actor: user.id,
+        actorType: 'human',
+        action: 'create',
+        collection: 'agent-jobs',
+        docId: jobId,
+        docTitle: 'Translate pipeline',
+        tenantId: String(tenant.id),
+        timestamp: new Date().toISOString(),
+        newValue: { pipeline: 'translate', postId: String(id), languages },
+      },
+      overrideAccess: true,
+    });
+  } catch { /* audit failure is never fatal */ }
 
   revalidatePath(`/dashboard/posts/${id}`);
   revalidatePath('/dashboard/jobs');

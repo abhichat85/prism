@@ -53,6 +53,7 @@ const emptyResult = {
   totalViews: 0,
   totalVisitors: 0,
   avgBounce: null as number | null,
+  avgTime: null as number | null,
   totalConversions: 0,
   recentRows: [] as PerfDoc[],
   chartData: [] as ChartDatum[],
@@ -101,6 +102,9 @@ async function getAnalyticsData(days: number, typeFilter?: string, pillarFilter?
         ? Math.round(rows.reduce((sum, r) => sum + (r.bounceRate ?? 0), 0) / rows.length)
         : null;
     const totalConversions = rows.reduce((sum, r) => sum + (r.conversions ?? 0), 0);
+    const avgTime = rows.length > 0
+      ? Math.round(rows.reduce((sum, r) => sum + (r.avgTimeOnPage ?? 0), 0) / rows.length)
+      : null;
 
     // Group by date for chart
     const dayMap = new Map<string, { views: number; visitors: number }>();
@@ -144,6 +148,7 @@ async function getAnalyticsData(days: number, typeFilter?: string, pillarFilter?
       totalViews,
       totalVisitors,
       avgBounce,
+      avgTime,
       totalConversions,
       recentRows: rows.slice(0, 20),
       chartData,
@@ -180,12 +185,13 @@ function getPostId(post: PerfDoc['post']): string | number | null {
 export default async function AnalyticsPage({
   searchParams,
 }: {
-  searchParams?: { days?: string; pillar?: string; type?: string };
+  searchParams?: Promise<{ days?: string; pillar?: string; type?: string }>;
 }) {
-  const daysParam = searchParams?.days ?? '30';
+  const resolvedParams = searchParams ? await searchParams : {};
+  const daysParam = resolvedParams.days ?? '30';
   const days = [7, 30, 90].includes(Number(daysParam)) ? Number(daysParam) : 30;
-  const activePillar = searchParams?.pillar;
-  const activeType = searchParams?.type;
+  const activePillar = resolvedParams.pillar;
+  const activeType = resolvedParams.type;
 
   const currentParams: Record<string, string | undefined> = {
     days: String(days),
@@ -280,6 +286,18 @@ export default async function AnalyticsPage({
             deltaNegative={!d.hasData}
           />
           <KpiCard label="Posts published" value={d.postsTotal} delta="content catalogue" />
+          <KpiCard
+            label="Avg. time on page"
+            value={d.hasData && d.avgTime != null ? `${d.avgTime}s` : '—'}
+            delta={d.hasData ? 'seconds' : 'no data yet'}
+            deltaNegative={!d.hasData}
+          />
+          <KpiCard
+            label="Conversions"
+            value={d.hasData ? fmtNum(d.totalConversions) : '—'}
+            delta={d.hasData ? `last ${days}d` : 'no data yet'}
+            deltaNegative={!d.hasData}
+          />
         </div>
 
         {d.hasData ? (
@@ -309,12 +327,14 @@ export default async function AnalyticsPage({
             <div className="dash-table">
               <div
                 className="dash-table__head"
-                style={{ gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr' }}
+                style={{ gridTemplateColumns: '2.5fr 1fr 1fr 1fr 1fr 1fr 1fr' }}
               >
                 <div>Post</div>
                 <div>Views</div>
                 <div>Visitors</div>
                 <div>Bounce %</div>
+                <div>Avg time</div>
+                <div>Conversions</div>
                 <div>Measured</div>
               </div>
               {d.recentRows.map((row) => {
@@ -333,7 +353,7 @@ export default async function AnalyticsPage({
                   <RowTag
                     key={String(row.id)}
                     className="dash-table__row"
-                    style={{ gridTemplateColumns: '3fr 1fr 1fr 1fr 1fr' }}
+                    style={{ gridTemplateColumns: '2.5fr 1fr 1fr 1fr 1fr 1fr 1fr' }}
                     {...rowProps}
                   >
                     <div>
@@ -343,6 +363,12 @@ export default async function AnalyticsPage({
                     <div className="dash-table__cell">{row.uniqueVisitors ?? '—'}</div>
                     <div className="dash-table__cell">
                       {row.bounceRate != null ? `${row.bounceRate}%` : '—'}
+                    </div>
+                    <div className="dash-table__cell">
+                      {row.avgTimeOnPage != null ? `${Math.round(row.avgTimeOnPage)}s` : '—'}
+                    </div>
+                    <div className="dash-table__cell">
+                      {row.conversions ?? '—'}
                     </div>
                     <div className="dash-table__cell">
                       {row.measuredAt

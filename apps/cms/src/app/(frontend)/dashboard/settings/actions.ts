@@ -60,3 +60,38 @@ export async function deleteWebhookAction(id: number): Promise<void> {
   await payload.delete({ collection: 'webhooks', id, overrideAccess: true });
   revalidatePath('/dashboard/settings');
 }
+
+// ── Agent Config ───────────────────────────────────────────────────────
+
+export async function updateAgentConfigAction(
+  agentConfig: Record<string, unknown>,
+): Promise<void> {
+  const { tenant } = await requireOperator();
+  const payload = await getPayload({ config });
+  await payload.update({
+    collection: 'tenants',
+    id: tenant.id,
+    data: { agentConfig },
+    overrideAccess: true,
+  });
+  revalidatePath('/dashboard/settings');
+}
+
+// ── Resend Email Config ────────────────────────────────────────────────
+
+export async function updateResendConfigAction(data: {
+  resendApiKey?: string;
+  fromEmail?: string;
+  fromName?: string;
+  replyToEmail?: string;
+}): Promise<void> {
+  const { tenant } = await requireOperator();
+  const payload = await getPayload({ config });
+  await payload.update({
+    collection: 'tenants',
+    id: tenant.id,
+    data,
+    overrideAccess: true,
+  });
+  revalidatePath('/dashboard/settings');
+}

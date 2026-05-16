@@ -57,13 +57,34 @@ export async function approveBriefAction(id: number): Promise<{ jobId?: string }
 }
 
 export async function rejectBriefAction(id: number): Promise<void> {
+  const { user, tenant } = await requireOperator();
   const payload = await getPayload({ config });
-  await payload.update({
+
+  const brief = await payload.update({
     collection: 'content-briefs',
     id,
     data: { status: 'dismissed' },
     overrideAccess: true,
-  });
+  }) as { id: number; title?: string };
+
+  try {
+    await payload.create({
+      collection: 'audit-events',
+      data: {
+        actor: user.id,
+        actorType: 'human',
+        action: 'update',
+        collection: 'content-briefs',
+        docId: String(id),
+        docTitle: brief.title ?? 'Untitled brief',
+        tenantId: String(tenant.id),
+        timestamp: new Date().toISOString(),
+        newValue: { status: 'dismissed' },
+      },
+      overrideAccess: true,
+    });
+  } catch { /* audit failure is never fatal */ }
+
   revalidatePath('/dashboard/briefs');
   revalidatePath(`/dashboard/briefs/${id}`);
 }
@@ -76,8 +97,11 @@ export async function saveBriefAction(
     targetAudience?: string;
     keyPoints?: string;
     keywords?: Array<{ keyword: string }>;
+    tone?: string;
+    targetCollection?: string;
   },
 ): Promise<void> {
+  const { user, tenant } = await requireOperator();
   const payload = await getPayload({ config });
   await payload.update({
     collection: 'content-briefs',
@@ -85,5 +109,24 @@ export async function saveBriefAction(
     data,
     overrideAccess: true,
   });
+
+  try {
+    await payload.create({
+      collection: 'audit-events',
+      data: {
+        actor: user.id,
+        actorType: 'human',
+        action: 'update',
+        collection: 'content-briefs',
+        docId: String(id),
+        docTitle: data.title ?? 'Untitled brief',
+        tenantId: String(tenant.id),
+        timestamp: new Date().toISOString(),
+        newValue: data,
+      },
+      overrideAccess: true,
+    });
+  } catch { /* audit failure is never fatal */ }
+
   revalidatePath(`/dashboard/briefs/${id}`);
 }

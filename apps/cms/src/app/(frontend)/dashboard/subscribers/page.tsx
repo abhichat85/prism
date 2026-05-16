@@ -2,6 +2,7 @@ import { getPayload } from 'payload';
 import config from '@payload-config';
 import { Topbar } from '../_components/Topbar';
 import { KpiCard } from '../_components/KpiCard';
+import { AddSubscriberButton } from './AddSubscriberButton';
 
 export const metadata = { title: 'Subscribers · PRISM' };
 
@@ -95,11 +96,7 @@ export default async function SubscribersPage({
       <Topbar
         crumbs={[{ label: 'Audience' }, { label: 'Subscribers' }]}
         title="Subscribers"
-        actions={
-          <a href="/admin/collections/subscribers/create" className="btn btn--ghost">
-            + Add subscriber
-          </a>
-        }
+        actions={<AddSubscriberButton />}
       />
       <div className="dash-content fade-in">
         <div className="dash-kpis">

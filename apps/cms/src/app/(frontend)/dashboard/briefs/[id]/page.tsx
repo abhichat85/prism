@@ -17,6 +17,8 @@ type BriefDoc = {
   tone?: string;
   source?: string;
   generatedByAgent?: boolean | { id: string | number; name?: string } | null;
+  outline?: unknown;
+  performanceContext?: unknown;
 };
 
 type StrategyDoc = {
@@ -124,6 +126,9 @@ export default async function BriefDetailPage({
             keywords={brief.keywords ?? []}
             isAgentSuggested={isAgentSuggested}
             targetCollection={brief.targetCollection ?? 'posts'}
+            tone={brief.tone ?? 'professional'}
+            outline={brief.outline ?? null}
+            performanceContext={brief.performanceContext ?? null}
           />
         </div>
 
@@ -141,6 +146,7 @@ export default async function BriefDetailPage({
               k="Created by"
               v={isAgentSuggested ? 'Brief agent' : 'Human'}
             />
+            <SideRow k="Target" v={brief.targetCollection ?? 'posts'} />
           </SideSection>
           <SideSection label="Strategy fit">
             <SideRow k="Pillar" v={pillarMatch} />

@@ -9,14 +9,29 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const { user, tenant } = await requireOperator();
 
   let briefBadge = 0;
+  let tenants: Array<{ id: number; name: string; slug: string }> = [];
+
   try {
     const payload = await getPayload({ config });
-    const result = await payload.find({
-      collection: 'content-briefs',
-      where: { status: { equals: 'suggested' } },
-      limit: 0,
-    });
-    briefBadge = result.totalDocs ?? 0;
+    const [briefResult, tenantResult] = await Promise.all([
+      payload.find({
+        collection: 'content-briefs',
+        where: { status: { equals: 'suggested' } },
+        limit: 0,
+      }),
+      payload.find({
+        collection: 'tenants',
+        limit: 100,
+        sort: 'name',
+        overrideAccess: true,
+      }),
+    ]);
+    briefBadge = briefResult.totalDocs ?? 0;
+    tenants = tenantResult.docs.map((doc) => ({
+      id: doc.id as number,
+      name: (doc as { name?: string }).name ?? 'Unnamed',
+      slug: (doc as { slug?: string }).slug ?? '',
+    }));
   } catch {
     // non-fatal
   }
@@ -29,6 +44,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         briefBadge={briefBadge}
         tenantName={tenant.name}
         tenantInitial={tenantInitial}
+        tenants={tenants}
+        currentTenantId={tenant.id}
         user={user}
       />
       <main className="dash-main">{children}</main>

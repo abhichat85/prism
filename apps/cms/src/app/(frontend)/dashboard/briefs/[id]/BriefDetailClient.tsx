@@ -12,6 +12,9 @@ type BriefDetailClientProps = {
   keywords: Array<{ keyword: string }>;
   isAgentSuggested: boolean;
   targetCollection: string;
+  tone: string;
+  outline: unknown | null;
+  performanceContext: unknown | null;
 };
 
 export function BriefDetailClient({
@@ -22,7 +25,10 @@ export function BriefDetailClient({
   keyPoints: initialKeyPoints,
   keywords: initialKeywords,
   isAgentSuggested,
-  targetCollection,
+  targetCollection: initialTargetCol,
+  tone: initialTone,
+  outline,
+  performanceContext,
 }: BriefDetailClientProps) {
   const [title, setTitle] = useState(initialTitle);
   const [topic, setTopic] = useState(initialTopic);
@@ -30,6 +36,8 @@ export function BriefDetailClient({
   const [keyPoints, setKeyPoints] = useState(initialKeyPoints);
   const [keywords, setKeywords] = useState(initialKeywords);
   const [keywordInput, setKeywordInput] = useState('');
+  const [tone, setTone] = useState(initialTone);
+  const [targetCol, setTargetCol] = useState(initialTargetCol);
   const [isPending, startTransition] = useTransition();
 
   const removeKeyword = (index: number) => {
@@ -57,6 +65,8 @@ export function BriefDetailClient({
         targetAudience,
         keyPoints,
         keywords,
+        tone,
+        targetCollection: targetCol,
       });
     });
   };
@@ -69,7 +79,7 @@ export function BriefDetailClient({
           <span className="ai-banner__text">
             <strong>Brief writer agent</strong> · Suggested based on your
             strategy. Review the brief, edit if needed, then approve to promote
-            it to a draft in <code>{targetCollection}</code>.
+            it to a draft in <code>{targetCol}</code>.
           </span>
         </div>
       )}
@@ -164,6 +174,80 @@ export function BriefDetailClient({
           style={{ marginTop: 8 }}
         />
       </section>
+
+      <section className="dash-editor__section">
+        <div className="card-section-label">Tone</div>
+        <select
+          className="dash-modal__input"
+          value={tone}
+          onChange={(e) => setTone(e.target.value)}
+          style={{ width: '100%', padding: '8px 12px' }}
+        >
+          <option value="professional">Professional</option>
+          <option value="conversational">Conversational</option>
+          <option value="technical">Technical</option>
+          <option value="storytelling">Storytelling</option>
+        </select>
+      </section>
+
+      <section className="dash-editor__section">
+        <div className="card-section-label">Target collection</div>
+        <select
+          className="dash-modal__input"
+          value={targetCol}
+          onChange={(e) => setTargetCol(e.target.value)}
+          style={{ width: '100%', padding: '8px 12px' }}
+        >
+          <option value="posts">Posts</option>
+          <option value="newsletters">Newsletters</option>
+          <option value="case-studies">Case Studies</option>
+          <option value="docs">Docs</option>
+        </select>
+      </section>
+
+      {outline && (
+        <section className="dash-editor__section">
+          <div className="card-section-label">Outline</div>
+          <div style={{
+            background: 'var(--surface-1)',
+            borderRadius: 'var(--radius-md)',
+            padding: '12px 14px',
+            fontSize: 12,
+            color: 'var(--text-3)',
+            lineHeight: 1.6,
+            whiteSpace: 'pre-wrap',
+          }}>
+            {typeof outline === 'string' ? outline : JSON.stringify(outline, null, 2)}
+          </div>
+          <a
+            href={`/admin/collections/content-briefs/${id}`}
+            style={{ fontSize: 11, color: 'var(--accent-glow)', marginTop: 6, display: 'inline-block' }}
+            target="_blank"
+            rel="noopener"
+          >
+            Edit outline in Admin →
+          </a>
+        </section>
+      )}
+
+      {performanceContext && (
+        <section className="dash-editor__section">
+          <div className="card-section-label">Strategy context</div>
+          <div style={{
+            background: 'var(--surface-1)',
+            borderRadius: 'var(--radius-md)',
+            padding: '12px 14px',
+            fontSize: 11,
+            fontFamily: 'var(--font-mono)',
+            color: 'var(--text-3)',
+            lineHeight: 1.5,
+            maxHeight: 200,
+            overflow: 'auto',
+          }}>
+            {JSON.stringify(performanceContext, null, 2)}
+          </div>
+        </section>
+      )}
 
       <div style={{ marginTop: 16 }}>
         <button

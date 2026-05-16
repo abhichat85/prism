@@ -17,6 +17,9 @@ type PostDoc = {
   updatedAt?: string;
   locale?: string;
   readingTime?: number;
+  translatedFrom?: { id: number; title?: string } | number | null;
+  metaTitle?: string;
+  metaDescription?: string;
   headlineVariants?: Array<{
     id?: string;
     title?: string;
@@ -153,10 +156,18 @@ export default async function PostDetailPage({
               <span className="dash-side-row__k">Locale</span>
               <span className="dash-side-row__v">{post.locale ?? 'en'}</span>
             </div>
-            {post.readingTime !== undefined && post.readingTime !== null && (
+            <div className="dash-side-row">
+              <span className="dash-side-row__k">Reading time</span>
+              <span className="dash-side-row__v">{post.readingTime ? `${post.readingTime} min` : '—'}</span>
+            </div>
+            {post.translatedFrom && typeof post.translatedFrom === 'object' && (
               <div className="dash-side-row">
-                <span className="dash-side-row__k">Reading time</span>
-                <span className="dash-side-row__v">{post.readingTime} min</span>
+                <span className="dash-side-row__k">Translated from</span>
+                <span className="dash-side-row__v">
+                  <a href={`/dashboard/posts/${(post.translatedFrom as { id: number; title?: string }).id}`} style={{ color: 'var(--accent-glow)' }}>
+                    {(post.translatedFrom as { id: number; title?: string }).title ?? 'Source post'}
+                  </a>
+                </span>
               </div>
             )}
           </div>
@@ -173,6 +184,32 @@ export default async function PostDetailPage({
               </div>
             </div>
           )}
+
+          <div className="dash-side-section">
+            <div className="card-section-label">SEO</div>
+            <div className="dash-side-row">
+              <span className="dash-side-row__k">Meta title</span>
+              <span className="dash-side-row__v">{post.metaTitle ?? '—'}</span>
+            </div>
+            <div className="dash-side-row">
+              <span className="dash-side-row__k">Meta description</span>
+              <span className="dash-side-row__v">
+                {post.metaDescription
+                  ? (post.metaDescription.length > 60
+                      ? post.metaDescription.slice(0, 60) + '…'
+                      : post.metaDescription)
+                  : '—'}
+              </span>
+            </div>
+            <div className="dash-side-row">
+              <span className="dash-side-row__k">Edit SEO</span>
+              <span className="dash-side-row__v">
+                <a href={`/admin/collections/posts/${post.id}`} style={{ color: 'var(--accent-glow)', fontSize: 11 }} target="_blank" rel="noopener">
+                  Admin →
+                </a>
+              </span>
+            </div>
+          </div>
 
           {post.headlineVariants && post.headlineVariants.length > 0 && (
             <div className="dash-side-section">

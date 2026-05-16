@@ -33,7 +33,7 @@ export async function saveAgentAction(
   id: number | undefined,
   data: AgentSaveData,
 ): Promise<void> {
-  await requireOperator();
+  const { user, tenant } = await requireOperator();
   const payload = await getPayload({ config });
 
   const updateData = {
@@ -45,6 +45,7 @@ export async function saveAgentAction(
     cronSchedule: data.cronSchedule ?? null,
   };
 
+  let docId = id;
   if (id !== undefined) {
     await payload.update({
       collection: 'agents-config',
@@ -53,7 +54,7 @@ export async function saveAgentAction(
       overrideAccess: true,
     });
   } else {
-    await payload.create({
+    const created = await payload.create({
       collection: 'agents-config',
       data: {
         ...updateData,
@@ -62,7 +63,26 @@ export async function saveAgentAction(
       },
       overrideAccess: true,
     });
+    docId = created.id as number;
   }
+
+  try {
+    await payload.create({
+      collection: 'audit-events',
+      data: {
+        actor: user.id,
+        actorType: 'human',
+        action: id !== undefined ? 'update' : 'create',
+        collection: 'agents-config',
+        docId: String(docId ?? 'new'),
+        docTitle: data.name,
+        tenantId: String(tenant.id),
+        timestamp: new Date().toISOString(),
+        newValue: updateData,
+      },
+      overrideAccess: true,
+    });
+  } catch { /* audit failure is never fatal */ }
 
   revalidatePath('/dashboard/agents');
   revalidatePath('/dashboard/command');

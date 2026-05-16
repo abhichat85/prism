@@ -8,6 +8,8 @@ import { TenantSwitcher } from './TenantSwitcher';
 type NavItem = { href: string; icon: string; label: string; badge?: number };
 type NavSection = { title: string; items: NavItem[] };
 
+type TenantOption = { id: number; name: string; slug: string };
+
 type SidebarUser = {
   id: number;
   email: string;
@@ -20,6 +22,7 @@ function buildSections(briefBadge: number): NavSection[] {
     {
       title: 'Operator',
       items: [
+        { href: '/dashboard/search', icon: '🔍', label: 'Search' },
         { href: '/dashboard/command', icon: '⚡', label: 'Command' },
         { href: '/dashboard/strategy', icon: '💡', label: 'Strategy' },
         { href: '/dashboard/agents', icon: '🤖', label: 'Agents' },
@@ -36,8 +39,13 @@ function buildSections(briefBadge: number): NavSection[] {
           badge: briefBadge > 0 ? briefBadge : undefined,
         },
         { href: '/dashboard/posts', icon: '📄', label: 'Posts' },
+        { href: '/dashboard/case-studies', icon: '📋', label: 'Case Studies' },
+        { href: '/dashboard/docs', icon: '📖', label: 'Docs' },
+        { href: '/dashboard/snippets', icon: '✂️', label: 'Snippets' },
         { href: '/dashboard/newsletters', icon: '📧', label: 'Newsletters' },
         { href: '/dashboard/distribution', icon: '📤', label: 'Distribution' },
+        { href: '/dashboard/pages', icon: '📑', label: 'Pages' },
+        { href: '/dashboard/media', icon: '🖼️', label: 'Media' },
         { href: '/dashboard/tags', icon: '🏷️', label: 'Tags' },
       ],
     },
@@ -58,11 +66,15 @@ export function Sidebar({
   briefBadge = 0,
   tenantName,
   tenantInitial,
+  tenants = [],
+  currentTenantId,
   user,
 }: {
   briefBadge?: number;
   tenantName?: string;
   tenantInitial?: string;
+  tenants?: TenantOption[];
+  currentTenantId?: number;
   user?: SidebarUser;
 }) {
   const pathname = usePathname();
@@ -88,7 +100,14 @@ export function Sidebar({
   return (
     <aside className="dash-sidebar" data-collapsed={collapsed ? 'true' : undefined}>
       <div className="dash-sidebar__top">
-        {!collapsed && <TenantSwitcher tenantName={tenantName} tenantInitial={tenantInitial} />}
+        {!collapsed && (
+          <TenantSwitcher
+            tenantName={tenantName}
+            tenantInitial={tenantInitial}
+            tenants={tenants}
+            currentTenantId={currentTenantId}
+          />
+        )}
         <button
           type="button"
           className="dash-sidebar__collapse-btn"

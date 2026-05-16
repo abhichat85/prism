@@ -30,6 +30,7 @@ async function getDistributions(): Promise<DistDoc[]> {
       collection: 'distributions',
       limit: 50,
       sort: '-scheduledAt',
+      depth: 1,
     });
     return result.docs as DistDoc[];
   } catch {
@@ -40,9 +41,10 @@ async function getDistributions(): Promise<DistDoc[]> {
 export default async function DistributionPage({
   searchParams,
 }: {
-  searchParams?: { tab?: string };
+  searchParams?: Promise<{ tab?: string }>;
 }) {
-  const tab = searchParams?.tab === 'schedule' ? 'schedule' : 'channels';
+  const resolvedParams = searchParams ? await searchParams : {};
+  const tab = resolvedParams.tab === 'schedule' ? 'schedule' : 'channels';
   const dists = await getDistributions();
 
   // Split into upcoming (scheduled) and published
@@ -142,7 +144,7 @@ export default async function DistributionPage({
                   style={{ gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr' }}
                 >
                   <div>Platform</div>
-                  <div>Type</div>
+                  <div>Source Post</div>
                   <div>Status</div>
                   <div>Scheduled</div>
                   <div>Actions</div>
@@ -157,7 +159,9 @@ export default async function DistributionPage({
                       <div className="dash-table__title">{d.platform ?? '—'}</div>
                     </div>
                     <div className="dash-table__cell">
-                      {PLATFORM_CARDS.find((pc) => pc.platform === d.platform)?.label ?? d.platform ?? '—'}
+                      {typeof d.sourcePost === 'object' && d.sourcePost !== null
+                        ? (d.sourcePost as { title?: string }).title ?? '—'
+                        : '—'}
                     </div>
                     <div>
                       <span
@@ -178,9 +182,15 @@ export default async function DistributionPage({
                       {d.scheduledAt ? new Date(d.scheduledAt).toLocaleDateString() : '—'}
                     </div>
                     <div>
-                      <button type="button" className="btn btn--ghost" style={{ fontSize: 11 }}>
-                        Edit
-                      </button>
+                      {d.externalUrl ? (
+                        <a href={d.externalUrl} style={{ fontSize: 11, color: 'var(--accent-glow)' }} target="_blank" rel="noopener">
+                          View →
+                        </a>
+                      ) : (
+                        <a href={`/admin/collections/distributions/${d.id}`} style={{ fontSize: 11, color: 'var(--accent-glow)' }} target="_blank" rel="noopener">
+                          Edit →
+                        </a>
+                      )}
                     </div>
                   </div>
                 ))}
