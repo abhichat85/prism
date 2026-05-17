@@ -23,6 +23,8 @@ type MediaDoc = {
   height?: number;
   url?: string;
   aiGenerated?: boolean;
+  prompt?: string;
+  model?: string;
   sizes?: {
     thumbnail?: { url?: string };
     card?: { url?: string };
@@ -258,6 +260,38 @@ export default async function MediaPage({
                         </span>
                       )}
                     </div>
+                    {doc.aiGenerated && doc.model && (
+                      <div
+                        style={{
+                          fontSize: 10,
+                          fontFamily: 'var(--font-mono)',
+                          color: 'var(--text-4)',
+                          marginTop: 4,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {doc.model}
+                      </div>
+                    )}
+                    {doc.aiGenerated && doc.prompt && (
+                      <div
+                        title={doc.prompt}
+                        style={{
+                          fontSize: 10,
+                          color: 'var(--text-4)',
+                          marginTop: 2,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {doc.prompt.length > 60
+                          ? doc.prompt.slice(0, 60) + '…'
+                          : doc.prompt}
+                      </div>
+                    )}
                   </div>
                 </Link>
               );

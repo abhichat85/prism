@@ -77,6 +77,46 @@ type TenantConfig = {
   allowedOrigins?: Array<{ origin: string }>;
 };
 
+type AuditEvent = {
+  id: number;
+  actorType?: string;
+  actor?: { id: number; name?: string; email?: string } | number | null;
+  action?: string;
+  collection?: string;
+  docTitle?: string;
+  timestamp?: string;
+};
+
+function relativeTime(ts?: string): string {
+  if (!ts) return '—';
+  const diff = Date.now() - new Date(ts).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(ts).toLocaleDateString();
+}
+
+async function getAuditEvents(tenantId: number): Promise<AuditEvent[]> {
+  try {
+    const payload = await getPayload({ config });
+    const result = await payload.find({
+      collection: 'audit-events',
+      where: { tenantId: { equals: String(tenantId) } },
+      sort: '-timestamp',
+      limit: 20,
+      depth: 1,
+      overrideAccess: true,
+    });
+    return result.docs as AuditEvent[];
+  } catch {
+    return [];
+  }
+}
+
 async function getTenantConfig(tenantId: number): Promise<TenantConfig> {
   try {
     const payload = await getPayload({ config });
@@ -138,6 +178,7 @@ function buildSections(
   keys: { apiKey?: string; agentApiKey?: string },
   accountSettings: { totpEnabled: boolean; notifyOnReviewReady: boolean; notifyOnPublished: boolean },
   tenantConfig: TenantConfig,
+  auditEvents: AuditEvent[],
 ): SettingsSection[] {
   return [
     {
@@ -418,16 +459,83 @@ function buildSections(
       adminPath: '/admin/collections/audit-events',
       content: (
         <div>
-          <p className="dash-editor__text dash-editor__text--muted">
-            The audit log records every significant action — content changes, agent
-            runs, member additions. Visible to admins only.
-          </p>
+          {auditEvents.length === 0 ? (
+            <p className="dash-editor__text dash-editor__text--muted">
+              No audit events yet. Actions recorded as you use the dashboard.
+            </p>
+          ) : (
+            <div className="dash-table">
+              <div
+                className="dash-table__head"
+                style={{ gridTemplateColumns: '90px 80px 120px 1.5fr 90px' }}
+              >
+                <div>Actor</div>
+                <div>Action</div>
+                <div>Collection</div>
+                <div>Document</div>
+                <div>When</div>
+              </div>
+              {auditEvents.map((ev) => {
+                const actorName =
+                  ev.actor && typeof ev.actor === 'object'
+                    ? (ev.actor as { name?: string; email?: string }).name ??
+                      (ev.actor as { email?: string }).email ??
+                      '—'
+                    : ev.actorType ?? '—';
+                const actorPill =
+                  ev.actorType === 'human'
+                    ? 'pill--draft'
+                    : ev.actorType === 'agent'
+                      ? 'pill--review'
+                      : 'pill--idle';
+                return (
+                  <div
+                    key={ev.id}
+                    className="dash-table__row"
+                    style={{ gridTemplateColumns: '90px 80px 120px 1.5fr 90px' }}
+                  >
+                    <div>
+                      <span className={`pill ${actorPill}`} style={{ fontSize: 9 }}>
+                        {ev.actorType ?? '?'}
+                      </span>
+                      <div style={{ fontSize: 10, color: 'var(--text-3)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {actorName}
+                      </div>
+                    </div>
+                    <div className="dash-table__cell" style={{ fontSize: 12 }}>
+                      {ev.action ?? '—'}
+                    </div>
+                    <div
+                      className="dash-table__cell"
+                      style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-3)' }}
+                    >
+                      {ev.collection ?? '—'}
+                    </div>
+                    <div
+                      className="dash-table__cell"
+                      style={{ fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                    >
+                      {ev.docTitle ? (ev.docTitle.length > 40 ? ev.docTitle.slice(0, 40) + '…' : ev.docTitle) : '—'}
+                    </div>
+                    <div
+                      className="dash-table__cell"
+                      style={{ fontSize: 10, color: 'var(--text-4)', fontFamily: 'var(--font-mono)' }}
+                    >
+                      {relativeTime(ev.timestamp)}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
           <a
             href="/admin/collections/audit-events"
-            className="btn btn--secondary"
+            className="btn btn--ghost btn--sm"
             style={{ marginTop: 14, display: 'inline-block' }}
+            target="_blank"
+            rel="noopener"
           >
-            View audit log →
+            View full log in admin →
           </a>
         </div>
       ),
@@ -445,13 +553,14 @@ export default async function SettingsPage({
   const needsAccount = activeId === 'account' || activeId === 'notifications';
   const needsTenantConfig = activeId === 'agent-config' || activeId === 'integrations' || activeId === 'pipeline';
   const defaultAccountSettings = { totpEnabled: false, notifyOnReviewReady: true, notifyOnPublished: false };
-  const [webhooks, keys, accountSettings, tenantConfig] = await Promise.all([
+  const [webhooks, keys, accountSettings, tenantConfig, auditEvents] = await Promise.all([
     activeId === 'webhooks' ? getWebhooks(tenant.id) : Promise.resolve([] as WebhookDoc[]),
     activeId === 'api-keys' ? getTenantKeys(tenant.id) : Promise.resolve({}),
     needsAccount ? getAccountSettings() : Promise.resolve(defaultAccountSettings),
     needsTenantConfig ? getTenantConfig(tenant.id) : Promise.resolve({} as TenantConfig),
+    activeId === 'audit-log' ? getAuditEvents(tenant.id) : Promise.resolve([] as AuditEvent[]),
   ]);
-  const sections = buildSections(webhooks, tenant.id, keys, accountSettings, tenantConfig);
+  const sections = buildSections(webhooks, tenant.id, keys, accountSettings, tenantConfig, auditEvents);
   const active = sections.find((s) => s.id === activeId) ?? sections[0]!;
 
   return (

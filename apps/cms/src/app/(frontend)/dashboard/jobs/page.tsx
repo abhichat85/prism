@@ -2,6 +2,7 @@ import { getPayload } from 'payload';
 import config from '@payload-config';
 import Link from 'next/link';
 import { Topbar } from '../_components/Topbar';
+import { TickButton } from './TickButton';
 
 export const metadata = { title: 'Agent Jobs · PRISM' };
 
@@ -103,6 +104,7 @@ export default async function JobsPage({
       <Topbar
         crumbs={[{ label: 'Operator' }, { label: 'Agent runs' }]}
         title="Agent runs"
+        actions={<TickButton />}
       />
       <div className="dash-content fade-in">
         {/* Status filter */}
@@ -227,14 +229,12 @@ export default async function JobsPage({
                       : '—'}
                   </div>
                   <div>
-                    <a
-                      href={`/admin/collections/agent-jobs/${job.id}`}
+                    <Link
+                      href={`/dashboard/jobs/${job.id}`}
                       style={{ fontSize: 10, color: 'var(--accent-glow)' }}
-                      target="_blank"
-                      rel="noopener"
                     >
                       View →
-                    </a>
+                    </Link>
                   </div>
                 </div>
               );

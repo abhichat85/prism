@@ -14,6 +14,8 @@ type DistDoc = {
   publishedAt?: string;
   sourcePost?: { id?: string | number; title?: string } | string | number | null;
   externalUrl?: string | null;
+  errorMessage?: string;
+  externalId?: string;
 };
 
 const PLATFORM_CARDS = [
@@ -177,6 +179,19 @@ export default async function DistributionPage({
                       >
                         {d.status ?? '—'}
                       </span>
+                      {d.status === 'failed' && d.errorMessage && (
+                        <div
+                          style={{
+                            fontSize: 10,
+                            color: 'var(--error, #ff4444)',
+                            marginTop: 2,
+                          }}
+                        >
+                          {d.errorMessage.length > 80
+                            ? d.errorMessage.slice(0, 80) + '…'
+                            : d.errorMessage}
+                        </div>
+                      )}
                     </div>
                     <div className="dash-table__cell">
                       {d.scheduledAt ? new Date(d.scheduledAt).toLocaleDateString() : '—'}
@@ -190,6 +205,11 @@ export default async function DistributionPage({
                         <a href={`/admin/collections/distributions/${d.id}`} style={{ fontSize: 11, color: 'var(--accent-glow)' }} target="_blank" rel="noopener">
                           Edit →
                         </a>
+                      )}
+                      {d.externalId && (
+                        <div style={{ fontSize: 9, color: 'var(--text-4)', fontFamily: 'var(--font-mono)', marginTop: 2 }}>
+                          {d.externalId}
+                        </div>
                       )}
                     </div>
                   </div>

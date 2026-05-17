@@ -82,10 +82,24 @@ export default async function TagsPage() {
                   className="card"
                   style={{ textDecoration: 'none', display: 'block' }}
                 >
-                  <div style={{ fontWeight: 600, marginBottom: 4 }}>
+                  <div
+                    style={{
+                      fontWeight: 600,
+                      marginBottom: 4,
+                      ...(tag.color
+                        ? {
+                            display: 'inline-block',
+                            backgroundColor: tag.color,
+                            color: '#fff',
+                            padding: '2px 10px',
+                            borderRadius: 'var(--radius-full, 999px)',
+                          }
+                        : {}),
+                    }}
+                  >
                     {tag.label ?? `Tag #${tag.id}`}
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-3)' }}>
+                  <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: tag.color ? 6 : 0 }}>
                     {tag.postCount} {tag.postCount === 1 ? 'post' : 'posts'}
                   </div>
                 </a>
