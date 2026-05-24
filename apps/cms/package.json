@@ -41,6 +41,6 @@
     "@types/react-dom": "19.1.0",
     "@vitejs/plugin-react": "4.3.4",
     "cross-env": "7.0.3",
-    "vitest": "2.1.4"
+    "vitest": "4.1.7"
   }
 }
