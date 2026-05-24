@@ -32,7 +32,7 @@
   "devDependencies": {
     "@prism/tsconfig": "workspace:*",
     "tsup": "8.3.0",
-    "vitest": "2.1.4"
+    "vitest": "4.1.7"
   },
   "publishConfig": {
     "access": "public"

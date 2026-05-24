@@ -28,6 +28,6 @@
   "devDependencies": {
     "@prism/tsconfig": "workspace:*",
     "@types/react": "19.1.0",
-    "vitest": "2.1.4"
+    "vitest": "4.1.7"
   }
 }
